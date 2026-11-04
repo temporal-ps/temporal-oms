@@ -24,7 +24,10 @@ spec:
       labels:
         app: processing-workers
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9082"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: processing-workers
     spec:
       containers:
       - name: worker

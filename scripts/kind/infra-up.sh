@@ -62,6 +62,16 @@ echo "→ Installing Traefik Ingress..."
 kubectl apply -f "$PROJECT_DIR/k8s/ingress/traefik-deployment.yaml" >/dev/null
 kubectl wait --for=condition=ready pod -l app=traefik -n traefik --timeout=60s 2>/dev/null || true
 
+# Forwards OMS metrics and traces to an observability stack's OTLP ingress on the
+# host (specs/observability/spec.md). Harmless when no stack is running.
+if [ "${OMS_OBSERVABILITY:-on}" != "off" ]; then
+    echo "→ Installing OMS OpenTelemetry Collector..."
+    kubectl apply -k "$PROJECT_DIR/k8s/observability/overlays/kind" >/dev/null
+    kubectl -n temporal-oms-observability rollout status deployment/otel-collector --timeout=120s >/dev/null
+else
+    echo "✓ OMS_OBSERVABILITY=off; skipping OpenTelemetry Collector"
+fi
+
 if [ "${OVERLAY:-local}" = "cloud" ]; then
     echo "→ Applying cloud secrets from config/*.secret.yaml..."
 

@@ -34,8 +34,7 @@ configMapGenerator:
       - TEMPORAL_TLS_ENABLED=false
       - TEMPORAL_APPS_NAMESPACE=apps
       - TEMPORAL_APPS_ADDRESS=host.docker.internal:7233
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.opentelemetry-operator-system:4317
-      - OTEL_SERVICE_NAME=temporal-oms
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.temporal-oms-observability:4317
       - DB_PORT=5432
       - DB_NAME=temporal_oms_apps
   - name: temporal-oms-config
@@ -45,8 +44,7 @@ configMapGenerator:
       - TEMPORAL_TLS_ENABLED=false
       - TEMPORAL_PROCESSING_NAMESPACE=processing
       - TEMPORAL_PROCESSING_ADDRESS=host.docker.internal:7233
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.opentelemetry-operator-system:4317
-      - OTEL_SERVICE_NAME=temporal-oms
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.temporal-oms-observability:4317
       - DB_PORT=5432
       - DB_NAME=temporal_oms_processing
   - name: temporal-oms-config
@@ -57,8 +55,7 @@ configMapGenerator:
       - TEMPORAL_FULFILLMENT_NAMESPACE=fulfillment
       - TEMPORAL_FULFILLMENT_ADDRESS=host.docker.internal:7233
       - ENABLEMENTS_API_BASE_URL=http://enablements-api.temporal-oms-enablements.svc.cluster.local:8050
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.opentelemetry-operator-system:4317
-      - OTEL_SERVICE_NAME=temporal-oms
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.temporal-oms-observability:4317
       - DB_PORT=5432
       - DB_NAME=temporal_oms_fulfillment
   - name: temporal-oms-config
@@ -69,8 +66,7 @@ configMapGenerator:
       - TEMPORAL_ENABLEMENTS_NAMESPACE=default
       - TEMPORAL_ENABLEMENTS_ADDRESS=host.docker.internal:7233
       - ENABLEMENTS_API_BASE_URL=http://enablements-api.temporal-oms-enablements.svc.cluster.local:8050
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.opentelemetry-operator-system:4317
-      - OTEL_SERVICE_NAME=temporal-oms
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.temporal-oms-observability:4317
       - DB_PORT=5432
       - DB_NAME=temporal_oms_enablements
 

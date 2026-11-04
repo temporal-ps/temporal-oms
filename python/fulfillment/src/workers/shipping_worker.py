@@ -7,6 +7,7 @@ from temporalio.client import Client
 from src.converter import proto_pydantic_data_converter
 from temporalio.worker import Worker
 
+from src import telemetry
 from src.config import settings
 from src.agents.activities.shipping import ShippingActivities
 
@@ -20,6 +21,8 @@ async def build_shipping_worker() -> Worker:
         namespace=settings.temporal_fulfillment_namespace,
         api_key=settings.temporal_fulfillment_api_key or None,
         data_converter=proto_pydantic_data_converter,
+        runtime=telemetry.runtime(),
+        interceptors=[telemetry.tracing_interceptor()],
     )
     _log.info("[%s] connected — activities: verify_address, get_carrier_rates (enablements-api)", _TASK_QUEUE)
     shipping_activities = ShippingActivities()

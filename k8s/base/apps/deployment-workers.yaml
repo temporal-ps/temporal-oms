@@ -22,7 +22,10 @@ spec:
         bounded-context: apps
         oms-build-id: "local"
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9092"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: apps-workers
     spec:
       containers:
       - name: worker

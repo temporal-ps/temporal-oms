@@ -19,7 +19,10 @@ spec:
         component: api
         namespace: enablements
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9050"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: enablements-api
     spec:
       containers:
       - name: api

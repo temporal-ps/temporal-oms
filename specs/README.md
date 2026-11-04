@@ -132,7 +132,7 @@ Provide feedback in PROGRESS.md → Feedback Items section.
 
 ### Observability: Metrics and Trace Egress
 - **Status:** Draft
-- **Goal:** Ship Temporal SDK metrics and traces out of k3d/KinD through an in-cluster OTel Collector to the jumpstart observability stack, with `local-up.sh` feeding that stack directly from an OMS-owned targets file; same metric names, labels, and traces in every mode, no environment-specific application code
+- **Goal:** Ship Temporal SDK metrics and traces out of k3d/KinD through an in-cluster OTel Collector to an external observability stack, with `local-up.sh` registering an OMS-owned targets file through a generic stack interface; same metric names, labels, and traces in every mode, no environment-specific application code
 - **Owner:** Temporal FDE Team
 - **Spec:** `specs/observability/`
 - **Next:** Tech lead review

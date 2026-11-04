@@ -17,11 +17,20 @@ spec:
         app: fulfillment-python-worker
         component: worker
         task-queues: agents-fulfillment-shipping
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9074"
+        prometheus.io/path: /metrics
+        oms.acme.com/service: fulfillment-python-worker
     spec:
       containers:
       - name: worker
         image: temporal-oms/fulfillment-python-worker:latest
         imagePullPolicy: Never
+        ports:
+        - containerPort: 9074
+          name: metrics
+          protocol: TCP
         envFrom:
         - configMapRef:
             name: temporal-oms-config

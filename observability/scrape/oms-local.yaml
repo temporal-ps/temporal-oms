@@ -1,0 +1,90 @@
+# Prometheus file-SD targets for OMS processes started by scripts/local-up.sh
+# (and the workshop v2 workers). local-up.sh copies this file to
+# $OBS_SCRAPE_TARGETS_DIR/fde-temporal-oms.yaml; local-down.sh removes it.
+#
+# Every entry carries the OMS label contract (specs/observability/spec.md).
+# scripts/observability/check-metrics.sh ports fails when a management port in
+# local-up.sh has no entry here.
+
+- targets: ['host.docker.internal:9091']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: apps-api
+    worker_instance: apps-api-1
+    environment: local
+- targets: ['host.docker.internal:9092']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: apps-workers
+    worker_instance: apps-workers-1
+    environment: local
+    build_id: local
+- targets: ['host.docker.internal:9093']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: apps-workers
+    worker_instance: apps-workers-v2
+    environment: local
+    build_id: v3
+- targets: ['host.docker.internal:9081']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: processing-api
+    worker_instance: processing-api-1
+    environment: local
+- targets: ['host.docker.internal:9082']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: processing-workers
+    worker_instance: processing-workers-1
+    environment: local
+    build_id: local
+- targets: ['host.docker.internal:9083']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: processing-workers
+    worker_instance: processing-workers-v2
+    environment: local
+    build_id: v3
+- targets: ['host.docker.internal:9071']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: fulfillment-api
+    worker_instance: fulfillment-api-1
+    environment: local
+- targets: ['host.docker.internal:9072']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: fulfillment-workers
+    worker_instance: fulfillment-workers-1
+    environment: local
+    build_id: local
+- targets: ['host.docker.internal:9074']
+  labels:
+    job: oms
+    __metrics_path__: /metrics
+    service: fulfillment-python-worker
+    worker_instance: fulfillment-python-worker-1
+    environment: local
+- targets: ['host.docker.internal:9050']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: enablements-api
+    worker_instance: enablements-api-1
+    environment: local
+- targets: ['host.docker.internal:9052']
+  labels:
+    job: oms
+    __metrics_path__: /actuator/prometheus
+    service: enablements-workers
+    worker_instance: enablements-workers-1
+    environment: local

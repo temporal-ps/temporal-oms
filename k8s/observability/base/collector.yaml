@@ -1,0 +1,116 @@
+# In-cluster OpenTelemetry Collector for OMS.
+#
+# Metrics: scrapes every pod in the OMS namespaces that carries
+# prometheus.io/scrape: "true", using prometheus.io/port and prometheus.io/path,
+# and labels series with the OMS label contract (service, worker_instance,
+# environment, k8s_namespace, build_id). See specs/observability/spec.md.
+#
+# Traces: receives OTLP from OMS pods and adds k8s and environment attributes.
+#
+# Both signals are forwarded over OTLP gRPC to the observability stack's ingress
+# on the host (OBS_OTLP_ENDPOINT). OMS_ENVIRONMENT is k3d or kind.
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: oms
+          scrape_interval: 15s
+          kubernetes_sd_configs:
+            - role: pod
+              namespaces:
+                names:
+                  - temporal-oms-apps
+                  - temporal-oms-processing
+                  - temporal-oms-fulfillment
+                  - temporal-oms-enablements
+          relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+              regex: "true"
+              action: keep
+            - source_labels: [__meta_kubernetes_pod_phase]
+              regex: Pending|Succeeded|Failed
+              action: drop
+            - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+              regex: (.+)
+              target_label: __metrics_path__
+            # A pod yields one target per declared port; rewriting every target to
+            # the annotated port makes them identical, and identical targets are
+            # scraped once.
+            - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+              regex: ([^:]+)(?::\d+)?;(\d+)
+              replacement: $$1:$$2
+              target_label: __address__
+            - source_labels: [__meta_kubernetes_pod_annotation_oms_acme_com_service]
+              target_label: service
+            - source_labels: [__meta_kubernetes_pod_name]
+              target_label: worker_instance
+            - source_labels: [__meta_kubernetes_namespace]
+              target_label: k8s_namespace
+            # Plain Deployments carry oms-build-id; Worker Controller pods carry
+            # temporal.io/build-id. The second rule wins when both are set.
+            - source_labels: [__meta_kubernetes_pod_label_oms_build_id]
+              regex: (.+)
+              target_label: build_id
+            - source_labels: [__meta_kubernetes_pod_label_temporal_io_build_id]
+              regex: (.+)
+              target_label: build_id
+            - target_label: environment
+              replacement: ${env:OMS_ENVIRONMENT}
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+
+  k8sattributes:
+    auth_type: serviceAccount
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+    pod_association:
+      - sources:
+          - from: connection
+
+  resource/environment:
+    attributes:
+      - key: deployment.environment
+        value: ${env:OMS_ENVIRONMENT}
+        action: upsert
+
+  batch: {}
+
+exporters:
+  otlp_grpc/stack:
+    endpoint: ${env:OBS_OTLP_ENDPOINT}
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: true
+      queue_size: 1000
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 60s
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [prometheus]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/stack]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, resource/environment, batch]
+      exporters: [otlp_grpc/stack]

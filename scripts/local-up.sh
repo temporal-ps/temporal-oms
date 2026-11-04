@@ -13,6 +13,7 @@ TEMPORAL_UI_HOST="${TEMPORAL_UI_HOST:-127.0.0.1}"
 TEMPORAL_UI_PORT="${TEMPORAL_UI_PORT:-8233}"
 
 UP_SUCCEEDED=0
+SCRAPE_TARGETS_FILE=""
 STARTED_ANY=0
 WITH_WEB=1
 STARTED_TEMPORAL=0
@@ -135,6 +136,17 @@ configure_local_environment() {
   export ENABLEMENTS_API_BASE_URL="${ENABLEMENTS_API_BASE_URL:-http://localhost:8050}"
   export ENVIRONMENT="${ENVIRONMENT:-local}"
   export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
+  # Spans carry deployment.environment=local; metrics get it from the scrape targets file.
+  export OTEL_RESOURCE_ATTRIBUTES="${OTEL_RESOURCE_ATTRIBUTES:-deployment.environment=local}"
+}
+
+# Registers OMS scrape targets with an observability stack through its drop-in
+# directory (specs/observability/spec.md). Harmless when no stack is running.
+register_scrape_targets() {
+  local dir="${OBS_SCRAPE_TARGETS_DIR:-$HOME/.local/share/observability/scrape-targets.d}"
+  mkdir -p "$dir"
+  cp "$ROOT_DIR/observability/scrape/oms-local.yaml" "$dir/fde-temporal-oms.yaml"
+  SCRAPE_TARGETS_FILE="$dir/fde-temporal-oms.yaml"
 }
 
 pid_is_running() {
@@ -202,6 +214,7 @@ check_required_ports() {
   check_port 9082 "processing-workers management" || failed=1
   check_port 9091 "apps-api management" || failed=1
   check_port 9092 "apps-workers management" || failed=1
+  check_port 9074 "python-fulfillment-worker metrics" || failed=1
   if [[ "$WITH_WEB" -eq 1 ]]; then
     check_port 3000 "web UI (use --no-web to skip it)" || failed=1
   fi
@@ -391,6 +404,9 @@ processing-api:     http://localhost:8070
 fulfillment-api:    http://localhost:8060
 enablements-api:    http://localhost:8050
 
+Metrics targets:    $SCRAPE_TARGETS_FILE
+Traces (OTLP):      ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+
 Logs:               $LOG_DIR
 PID files:          $RUN_DIR
 Stop everything:    ./scripts/local-down.sh
@@ -485,6 +501,8 @@ main() {
     start_service web "$SCRIPT_DIR/web-up.sh" --host 127.0.0.1 --port 3000 --strictPort
     wait_http web http://127.0.0.1:3000/
   fi
+
+  register_scrape_targets
 
   UP_SUCCEEDED=1
   print_summary

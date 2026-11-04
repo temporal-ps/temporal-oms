@@ -93,6 +93,7 @@ configure_local_environment() {
   export ENABLEMENTS_API_BASE_URL="${ENABLEMENTS_API_BASE_URL:-http://localhost:8050}"
   export ENVIRONMENT="${ENVIRONMENT:-local}"
   export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
+  export OTEL_RESOURCE_ATTRIBUTES="${OTEL_RESOURCE_ATTRIBUTES:-deployment.environment=local}"
 }
 
 prepare_environment() {

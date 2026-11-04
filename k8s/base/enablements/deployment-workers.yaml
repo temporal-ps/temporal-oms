@@ -18,13 +18,20 @@ spec:
         component: worker
         version: "1.0.0"
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9052"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: enablements-workers
     spec:
       serviceAccountName: enablements-workers
       containers:
       - name: worker
         image: temporal-oms/enablements-workers:latest
         imagePullPolicy: Never
+        ports:
+        - containerPort: 9052
+          name: management
+          protocol: TCP
         env:
         - name: SPRING_PROFILES_ACTIVE
           value: k8s

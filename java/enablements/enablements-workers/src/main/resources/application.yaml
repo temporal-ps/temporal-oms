@@ -3,4 +3,4 @@ spring.profiles.default: local
 server.port: -1
 spring.application.name: enablements-workers
 spring.temporal.start-workers: true
-management.server.port: 9072
+management.server.port: 9052

@@ -107,6 +107,9 @@ main() {
   send_stop_signal temporal-dev
   wait_for_stop temporal-dev
 
+  # Unregister OMS scrape targets so a running observability stack stops scraping them.
+  rm -f "${OBS_SCRAPE_TARGETS_DIR:-$HOME/.local/share/observability/scrape-targets.d}/fde-temporal-oms.yaml"
+
   if [[ "$found" -eq 0 ]]; then
     say "No local services are running."
   else

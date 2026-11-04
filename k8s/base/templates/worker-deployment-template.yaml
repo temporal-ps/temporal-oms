@@ -37,7 +37,10 @@ spec:
         bounded-context: {DEPLOYMENT_NAME}
         oms-build-id: "{BUILD_ID}"
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{MANAGEMENT_PORT}"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: {DEPLOYMENT_NAME}-workers
     spec:
       containers:
       - name: worker

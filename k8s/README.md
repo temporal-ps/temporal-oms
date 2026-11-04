@@ -44,6 +44,10 @@ http://enablements-api.temporal-oms-enablements.svc.cluster.local:8050
 Java fulfillment workers and the Python fulfillment worker receive this as `ENABLEMENTS_API_BASE_URL`.
 The Python worker also receives `TEMPORAL_FULFILLMENT_ADDRESS`, `TEMPORAL_FULFILLMENT_NAMESPACE`, and `ANTHROPIC_API_KEY`.
 
+## Observability
+
+`k8s/observability/` holds an OpenTelemetry Collector that `scripts/{k3d,kind}/infra-up.sh` installs in `temporal-oms-observability` (skip with `OMS_OBSERVABILITY=off`). It scrapes pods annotated with `prometheus.io/scrape: "true"`, receives OTLP traces at `otel-collector.temporal-oms-observability:4317`, and forwards both to an observability stack on the host. The `k3d` and `kind` overlays set the host address. See [docs/OBSERVABILITY.md](../docs/OBSERVABILITY.md).
+
 ## Local KinD or k3d
 
 Start local Temporal and create the namespaces/endpoints/search attributes:
