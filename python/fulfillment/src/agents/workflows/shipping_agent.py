@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
-from temporalio.exceptions import ApplicationError
+from temporalio.exceptions import ActivityError, ApplicationError
 
 with workflow.unsafe.imports_passed_through():
     from acme.common.v1.llm_p2p import (
@@ -35,7 +35,7 @@ with workflow.unsafe.imports_passed_through():
         ShippingRecommendation,
         StartShippingAgentRequest,
     )
-    from acme.fulfillment.domain.v1.values_p2p import RiskLevel
+    from acme.fulfillment.domain.v1.values_p2p import Errors, RiskLevel
     from acme.fulfillment.domain.v1.inventory_p2p import (
         FindAlternateWarehouseRequest,
         FindAlternateWarehouseResponse,
@@ -177,6 +177,19 @@ _NEGATIVE_OUTCOMES = frozenset({"MARGIN_SPIKE", "SLA_BREACH"})
 
 _DEFAULT_CACHE_TTL_SECS = 1800
 
+# Non-retryable call_llm error types surfaced to Update callers as a typed ApplicationError.
+_LLM_ERROR_TYPES = frozenset({
+    Errors.ERROR_UNAUTHORIZED.name,
+    Errors.ERROR_FORBIDDEN.name,
+    Errors.ERROR_BAD_REQUEST.name,
+})
+# Subset that affects every LLM request the agent makes (credentials), not only
+# the failing one. Recording one of these fails every Update waiting on call_llm.
+_LLM_AGENT_FAULT_TYPES = frozenset({
+    Errors.ERROR_UNAUTHORIZED.name,
+    Errors.ERROR_FORBIDDEN.name,
+})
+
 
 def _cache_key(from_ep_id: str, to_ep: object, items: list, selected_shipment: object | None) -> str:
     postal = getattr(to_ep, "zip", "") if to_ep else ""
@@ -205,6 +218,10 @@ class ShippingAgent:
     def __init__(self) -> None:
         self._cache: dict[str, ShippingOptionsResult] = {}
         self._cache_ttl_secs: int = _DEFAULT_CACHE_TTL_SECS
+        # Last agent-wide LLM fault (type, message, details); cleared by the next successful call_llm.
+        self._llm_fault: tuple[str, str, tuple] | None = None
+        # Incremented on every recorded fault so in-flight calls can detect a new one.
+        self._llm_fault_seq: int = 0
 
     @workflow.run
     async def run(self, request: StartShippingAgentRequest) -> None:
@@ -365,13 +382,7 @@ class ShippingAgent:
 
         while True:
             # ReAct: Reason — LLM evaluates state and decides next action (tool calls or final answer)
-            llm_response: LlmResponse = await workflow.execute_activity(
-                "call_llm",
-                args=[messages, tools],
-                result_type=LlmResponse,
-                start_to_close_timeout=_LLM_TIMEOUT,
-                retry_policy=_ACTIVITY_RETRY,
-            )
+            llm_response = await self._call_llm(messages, tools)
 
             messages.append(LlmMessage(
                 role=LlmRole.LLM_ROLE_ASSISTANT,
@@ -473,6 +484,57 @@ class ShippingAgent:
             options=all_options,
             cache_hit=False,
         )
+
+    async def _call_llm(
+        self,
+        messages: list[LlmMessage],
+        tools: list[LlmToolDefinition],
+    ) -> LlmResponse:
+        """Run call_llm and raise a typed, non-retryable ApplicationError for an unfixable LLM failure.
+
+        Raises the agent-wide fault instead of waiting when another Update records one
+        while this call is in flight. The workflow keeps running in both cases.
+        """
+        fault_seq = self._llm_fault_seq
+        handle = workflow.start_activity(
+            "call_llm",
+            args=[messages, tools],
+            result_type=LlmResponse,
+            start_to_close_timeout=_LLM_TIMEOUT,
+            retry_policy=_ACTIVITY_RETRY,
+        )
+        await workflow.wait_condition(
+            lambda: handle.done() or self._llm_fault_seq != fault_seq
+        )
+        if not handle.done():
+            handle.cancel()
+            await asyncio.gather(handle, return_exceptions=True)
+            raise self._llm_fault_error()
+
+        try:
+            response = handle.result()
+        except ActivityError as err:
+            cause = err.cause
+            if not (
+                isinstance(cause, ApplicationError)
+                and cause.non_retryable
+                and cause.type in _LLM_ERROR_TYPES
+            ):
+                raise
+            if cause.type in _LLM_AGENT_FAULT_TYPES:
+                self._llm_fault = (cause.type, cause.message, tuple(cause.details))
+                self._llm_fault_seq += 1
+            raise ApplicationError(
+                cause.message, *cause.details, type=cause.type, non_retryable=True
+            ) from err
+
+        self._llm_fault = None
+        return response
+
+    def _llm_fault_error(self) -> ApplicationError:
+        assert self._llm_fault is not None
+        error_type, message, details = self._llm_fault
+        return ApplicationError(message, *details, type=error_type, non_retryable=True)
 
     @recommend_shipping_option.validator
     def validate_recommend_shipping_option(

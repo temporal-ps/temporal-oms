@@ -3,6 +3,7 @@ from __future__ import annotations
 import anthropic
 from temporalio import activity
 
+from src.agents.activities.llm_errors import raise_if_non_retryable
 from src.config import settings
 from acme.fulfillment.domain.v1.shipping_agent_p2p import (
     BuildSystemPromptRequest,
@@ -22,6 +23,7 @@ from acme.common.v1.llm_p2p import (
 
 # _MODEL = "claude-sonnet-4-6"
 _MODEL = "claude-haiku-4-5"
+
 
 def _to_message_param(msg: LlmMessage) -> anthropic.types.MessageParam:
     content: list[anthropic.types.ContentBlockParam] = []
@@ -87,8 +89,10 @@ class LlmActivities:
     """
 
     def __init__(self) -> None:
+        # The activity retry policy owns retries; the SDK must not retry underneath it.
         self._client = anthropic.AsyncAnthropic(
             api_key=settings.anthropic_api_key,
+            max_retries=0,
         )
 
     @activity.defn
@@ -202,11 +206,20 @@ class LlmActivities:
         message_params = [_to_message_param(m) for m in messages]
         tool_params = [_to_tool_param(t) for t in tools]
 
-        resp = await self._client.messages.create(
-            model=_MODEL,
-            max_tokens=4096,
-            thinking={"type": "disabled"},
-            messages=message_params,
-            tools=tool_params,
-        )
+        try:
+            resp = await self._client.messages.create(
+                model=_MODEL,
+                max_tokens=4096,
+                thinking={"type": "disabled"},
+                messages=message_params,
+                tools=tool_params,
+            )
+        except anthropic.APIStatusError as err:
+            raise_if_non_retryable(
+                err,
+                provider="anthropic",
+                status_code=err.status_code,
+                request_id=err.request_id,
+            )
+            raise
         return _to_llm_response(resp)
