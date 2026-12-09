@@ -35,18 +35,6 @@ spring.temporal:
               min-concurrent-task-pollers: 5
               initial-concurrent-task-pollers: 5
               max-concurrent-task-pollers: 50
-      - task-queue: commerce-app
-        activity-beans:
-          - commerce-app-activities
-        rate-limits:
-          max-task-queue-activities-per-second: 150
-        capacity:
-          max-concurrent-activity-executors: 200
-          activity-task-pollers-configuration:
-            poller-behavior-autoscaling:
-              min-concurrent-task-pollers: 5
-              initial-concurrent-task-pollers: 5
-              max-concurrent-task-pollers: 50
       - task-queue: support
         workflow-classes:
           - com.acme.processing.workflows.SupportTeamImpl

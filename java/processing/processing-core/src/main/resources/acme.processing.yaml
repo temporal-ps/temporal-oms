@@ -40,23 +40,6 @@ spring.temporal:
           default-versioning-behavior: PINNED
           deployment-name: ${TEMPORAL_DEPLOYMENT_NAME:processing}
           build-id: ${TEMPORAL_WORKER_BUILD_ID:local}
-      - task-queue: commerce-app
-        activity-beans:
-          - commerce-app-activities
-        rate-limits:
-          max-task-queue-activities-per-second: 150
-        capacity:
-          max-concurrent-activity-executors: 200
-          activity-task-pollers-configuration:
-            poller-behavior-autoscaling:
-              min-concurrent-task-pollers: 5
-              initial-concurrent-task-pollers: 5
-              max-concurrent-task-pollers: 50
-        deployment-properties:
-          use-versioning: true
-          default-versioning-behavior: PINNED
-          deployment-name: ${TEMPORAL_DEPLOYMENT_NAME:processing}
-          build-id: ${TEMPORAL_WORKER_BUILD_ID:local}
       - task-queue: support
         workflow-classes:
           - com.acme.processing.workflows.SupportTeamImpl
