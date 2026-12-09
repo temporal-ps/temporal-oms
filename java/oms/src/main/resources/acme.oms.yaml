@@ -18,6 +18,10 @@ oms:
         apps: oms-apps-v1
         integrations: oms-integrations-v1
         shipping-agent: oms-fulfillment-agents-v1
+  workers:
+    # On shutdown, workers stop polling and wait this long for in-flight tasks.
+    # Keep below the pod's terminationGracePeriodSeconds (see docs/DEPLOYMENT.md).
+    shutdown-drain-timeout: ${WORKER_SHUTDOWN_DRAIN_SECONDS:30}s
 
 logging:
   level:

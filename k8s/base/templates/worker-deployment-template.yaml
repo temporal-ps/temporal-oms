@@ -42,6 +42,9 @@ spec:
         prometheus.io/path: /actuator/prometheus
         oms.acme.com/service: {DEPLOYMENT_NAME}-workers
     spec:
+      # Worker drain (WORKER_SHUTDOWN_DRAIN_SECONDS) plus 15s for process exit.
+      # Change both together; see docs/DEPLOYMENT.md "Graceful worker shutdown".
+      terminationGracePeriodSeconds: 45
       containers:
       - name: worker
         image: {IMAGE}
@@ -53,6 +56,8 @@ spec:
         env:
         - name: SPRING_PROFILES_ACTIVE
           value: {SPRING_PROFILES_ACTIVE}
+        - name: WORKER_SHUTDOWN_DRAIN_SECONDS
+          value: "30"
         - name: TEMPORAL_DEPLOYMENT_NAME
           value: {DEPLOYMENT_NAME}
         - name: TEMPORAL_WORKER_BUILD_ID

@@ -43,6 +43,10 @@ async def main() -> None:
     async with fulfillment, shipping:
         _log.info("All workers polling — press Ctrl+C to stop")
         await shutdown_event.wait()
+        # Drain both workers at once so the total stays within one drain window
+        # (worker_shutdown_drain_seconds), not one window per worker.
+        _log.info("Draining workers for up to %ss", settings.worker_shutdown_drain_seconds)
+        await asyncio.gather(fulfillment.shutdown(), shipping.shutdown())
 
 
 if __name__ == "__main__":

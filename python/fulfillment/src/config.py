@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     enablements_api_base_url: str = "http://localhost:8050"
     integrations_endpoint: str = "oms-integrations-v1"
     metrics_bind_address: str = "0.0.0.0:9074"
+    # On shutdown, workers stop polling and wait this long before cancelling
+    # in-flight activities. Keep below the pod's terminationGracePeriodSeconds.
+    worker_shutdown_drain_seconds: int = 30
 
 
 settings = Settings()

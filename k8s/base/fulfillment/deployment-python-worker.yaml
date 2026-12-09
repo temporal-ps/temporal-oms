@@ -23,6 +23,9 @@ spec:
         prometheus.io/path: /metrics
         oms.acme.com/service: fulfillment-python-worker
     spec:
+      # Worker drain (WORKER_SHUTDOWN_DRAIN_SECONDS) plus 15s for process exit.
+      # Change both together; see docs/DEPLOYMENT.md "Graceful worker shutdown".
+      terminationGracePeriodSeconds: 45
       containers:
       - name: worker
         image: temporal-oms/fulfillment-python-worker:latest
@@ -31,6 +34,9 @@ spec:
         - containerPort: 9074
           name: metrics
           protocol: TCP
+        env:
+        - name: WORKER_SHUTDOWN_DRAIN_SECONDS
+          value: "30"
         envFrom:
         - configMapRef:
             name: temporal-oms-config

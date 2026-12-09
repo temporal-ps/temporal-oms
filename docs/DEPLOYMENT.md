@@ -326,6 +326,66 @@ SPRING_PROFILES_ACTIVE=k8s  # Activates k8s profile
 
 This ensures configuration files are only imported when running in Kubernetes, not during local development.
 
+### Graceful worker shutdown
+
+Two settings control how a worker pod stops. They must be changed together.
+
+| Setting | Where | Value | Meaning |
+|---|---|---|---|
+| `WORKER_SHUTDOWN_DRAIN_SECONDS` | container `env` in each worker manifest | `30` | After SIGTERM, the worker stops polling and waits this long for in-flight tasks. |
+| `terminationGracePeriodSeconds` | pod `spec` in the same manifest | `45` | Time from SIGTERM until the kubelet sends SIGKILL. |
+
+The grace period is the drain plus a 15-second buffer for the process to exit
+(Spring context close, telemetry flush, gRPC channel shutdown).
+`WorkerShutdownManifestTest` in `java/oms` fails if any worker manifest under
+`k8s/` is missing either setting or has less than 10 seconds of buffer.
+
+```mermaid
+sequenceDiagram
+    participant K as kubelet
+    participant W as Worker process
+    participant T as Temporal Service
+    K->>W: SIGTERM (t=0)
+    W->>T: stop polling task queues
+    Note over W: in-flight tasks keep running<br/>and report results
+    alt all tasks finish before t=30s
+        W->>K: process exits
+    else drain timeout at t=30s
+        W->>W: cancel or interrupt remaining activities
+        W->>T: report activity failures (retryable)
+        W->>K: process exits
+    end
+    Note over K: t=45s: SIGKILL if still running
+```
+
+How each runtime implements the drain:
+
+- **Java workers.** The Temporal Spring Boot starter only calls the non-blocking
+  `WorkerFactory.shutdown()` on context close, so the JVM can exit while
+  activities are still running. `WorkerGracefulShutdown` in `java/oms` is a
+  `SmartLifecycle` bean that calls `shutdown()`, waits up to
+  `oms.workers.shutdown-drain-timeout` (bound to `WORKER_SHUTDOWN_DRAIN_SECONDS`
+  in `acme.oms.yaml`) with `awaitTermination`, then calls `shutdownNow()` to
+  interrupt what is left.
+- **Python workers.** Each `Worker` sets `graceful_shutdown_timeout` from
+  `settings.worker_shutdown_drain_seconds`. The SDK default is zero, which
+  cancels activities as soon as shutdown starts. `src/worker.py` drains both
+  workers in the process concurrently so the total stays within one window.
+
+What happens to work that does not finish in the drain window:
+
+- **Workflow tasks** are short and normally complete. An unfinished one times
+  out on the server and another worker replays the workflow.
+- **Activities** are interrupted (Java) or cancelled (Python) and reported as
+  failed, so Temporal retries them on another worker under the activity's retry
+  policy. If the process is killed before it reports, the retry waits for the
+  activity's start-to-close timeout (or heartbeat timeout, if one is set).
+
+Choosing the drain value: cover the typical activity duration, not the longest.
+Most activities here use a 30-second start-to-close timeout. The Python LLM
+activity allows 120 seconds; raising the drain to cover it slows every rollout
+and scale-down, so those calls are retried instead.
+
 ---
 
 ## Development Workflow

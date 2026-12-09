@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from temporalio.client import Client
 from temporalio.worker import PollerBehaviorAutoscaling, Worker
@@ -47,4 +48,5 @@ async def build_fulfillment_worker() -> Worker:
         workflow_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=12),
         activity_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=25),
         nexus_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=25),
+        graceful_shutdown_timeout=timedelta(seconds=settings.worker_shutdown_drain_seconds),
     )

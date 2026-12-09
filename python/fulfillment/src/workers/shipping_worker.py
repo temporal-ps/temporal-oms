@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
 from temporalio.client import Client
 from src.converter import proto_pydantic_data_converter
@@ -41,4 +42,5 @@ async def build_shipping_worker() -> Worker:
         # Poller bounds follow specs/poller-autoscaling/spec.md: maximum is
         # slots / 4 and the floor of 5 is clamped to that maximum.
         activity_task_poller_behavior=PollerBehaviorAutoscaling(minimum=2, initial=2, maximum=2),
+        graceful_shutdown_timeout=timedelta(seconds=settings.worker_shutdown_drain_seconds),
     )
