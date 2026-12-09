@@ -309,12 +309,8 @@ and set a current version for its deployment.
 
 ### "Failed to connect to localhost:4317" (OpenTelemetry)
 
-No OpenTelemetry collector is running. This is harmless in development. To silence it, set
-`otel.sdk.disabled: true` in `application.yaml`, or run a collector:
-
-```bash
-docker run -p 4317:4317 otel/opentelemetry-collector:latest
-```
+No observability stack is listening for traces. This is harmless. Start a stack (see
+[OBSERVABILITY.md](OBSERVABILITY.md)), or set `OTEL_SDK_DISABLED=true` to turn off trace export.
 
 ### "Connection refused" on API calls
 

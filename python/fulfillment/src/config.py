@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     enablements_api_base_url: str = "http://localhost:8050"
     integrations_endpoint: str = "oms-integrations-v1"
+    metrics_bind_address: str = "0.0.0.0:9074"
 
 
 settings = Settings()

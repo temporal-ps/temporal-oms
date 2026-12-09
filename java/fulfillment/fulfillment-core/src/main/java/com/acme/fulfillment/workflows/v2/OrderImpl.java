@@ -13,6 +13,8 @@ import io.temporal.activity.LocalActivityOptions;
 import io.temporal.common.SearchAttributeKey;
 import io.temporal.common.VersioningBehavior;
 import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.NexusOperationFailure;
+import com.acme.fulfillment.workflows.ShippingAgentFailures;
 import io.temporal.workflow.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,7 +54,10 @@ public class OrderImpl implements Order {
 
     private GetFulfillmentOrderStateResponse state;
     private boolean cancelFlag = false;
+    // True once a fulfillOrder Update has obtained a shipping recommendation.
     private boolean fulfillOrderReceived = false;
+    // Number of running fulfillOrder Updates; incremented before the handler's first await.
+    private int fulfillOrdersInFlight = 0;
 
     private final Logger logger = LoggerFactory.getLogger(OrderImpl.class);
 
@@ -136,20 +141,35 @@ public class OrderImpl implements Order {
                 ? request.getOptions().getFulfillmentTimeoutSecs()
                 : DEFAULT_FULFILLMENT_TIMEOUT_SECS;
 
-        boolean conditionMet = Workflow.await(Duration.ofSeconds(timeoutSecs),
-                () -> fulfillOrderReceived || cancelFlag);
-
-        if (!conditionMet || cancelFlag) {
-            logger.info("Order {} did not receive fulfillOrder in time or was cancelled — releasing hold",
-                    request.getOrderId());
-            this.state = this.state.toBuilder()
-                    .setStatus(FulfillmentStatus.FULFILLMENT_STATUS_CANCELED)
-                    .build();
-            releaseHoldScope.run();
-            return;
+        // A fulfillOrder that fails before obtaining a recommendation does not consume the
+        // window: the loop waits for another fulfillOrder until the original deadline.
+        Duration remaining = Duration.ofSeconds(timeoutSecs);
+        long deadlineMillis = Workflow.currentTimeMillis() + remaining.toMillis();
+        while (true) {
+            boolean conditionMet = Workflow.await(remaining,
+                    () -> fulfillOrdersInFlight > 0 || fulfillOrderReceived || cancelFlag);
+            // Decide only after running fulfillOrder Updates finish, so the hold is never
+            // released underneath one.
+            Workflow.await(() -> fulfillOrdersInFlight == 0);
+            if (fulfillOrderReceived) {
+                break;
+            }
+            remaining = Duration.ofMillis(deadlineMillis - Workflow.currentTimeMillis());
+            if (!conditionMet || cancelFlag || remaining.isZero() || remaining.isNegative()) {
+                logger.info("Order {} did not complete fulfillOrder in time or was cancelled, releasing hold",
+                        request.getOrderId());
+                this.state = this.state.toBuilder()
+                        .setStatus(FulfillmentStatus.FULFILLMENT_STATUS_CANCELED)
+                        .build();
+                releaseHoldScope.run();
+                return;
+            }
         }
 
         // Await delivery status — set by notifyDeliveryStatus signal or pre-populated via delivery_status_request
+        // TODO: Decide how long a fulfillment.Order waits for delivery status before giving up. This wait
+        //  has no timeout. A fulfillment.Order may outlive its apps.Order, whose 30-day TTL does not cover
+        //  fulfillment. Adding a timer here changes commands on the success path and needs a new version.
         Workflow.await(() -> state.hasNotifyDeliveryStatus());
 
         var notification = state.getNotifyDeliveryStatus();
@@ -211,10 +231,23 @@ public class OrderImpl implements Order {
 
     @Override
     public FulfillOrderResponse fulfillOrder(FulfillOrderRequest request) {
+        this.fulfillOrdersInFlight++;
+        try {
+            return fulfill(request);
+        } finally {
+            this.fulfillOrdersInFlight--;
+            if (!fulfillOrderReceived && fulfillOrdersInFlight == 0) {
+                this.state = this.state.toBuilder()
+                        .setStatus(FulfillmentStatus.FULFILLMENT_STATUS_VALIDATED)
+                        .build();
+            }
+        }
+    }
+
+    private FulfillOrderResponse fulfill(FulfillOrderRequest request) {
         var orderId = request.getProcessedOrder().getOrderId();
         logger.info("Processing fulfillOrder for order_id={}", orderId);
 
-        this.fulfillOrderReceived = true;
         this.state = this.state.toBuilder()
                 .setFulfillmentRequest(request)
                 .setStatus(FulfillmentStatus.FULFILLMENT_STATUS_FULFILLING)
@@ -240,7 +273,8 @@ public class OrderImpl implements Order {
             shippingRequestBuilder.setSelectedShipment(selectedShipment);
         }
 
-        var shippingResponse = shippingAgent.recommendShippingOption(shippingRequestBuilder.build());
+        var shippingResponse = recommendShippingOption(shippingRequestBuilder.build());
+        this.fulfillOrderReceived = true;
 
         // Apply recommendation: select rate and compute margin delta
         var selection = applyRecommendation(shippingResponse, state.getOptions().getShippingMargin());
@@ -326,6 +360,28 @@ public class OrderImpl implements Order {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Calls the ShippingAgent. On a domain error such as ERROR_UNAUTHORIZED, records it in state errors
+     * and throws a non-retryable ApplicationFailure of that type, which fails the fulfillOrder Update
+     * without failing this workflow.
+     */
+    private RecommendShippingOptionResponse recommendShippingOption(RecommendShippingOptionRequest request) {
+        try {
+            return shippingAgent.recommendShippingOption(request);
+        } catch (NexusOperationFailure e) {
+            var domainFailure = ShippingAgentFailures.toDomainFailure(e);
+            if (domainFailure.isEmpty()) {
+                this.state = this.state.toBuilder().addErrors(e.getMessage()).build();
+                throw e;
+            }
+            var failure = domainFailure.get();
+            this.state = this.state.toBuilder()
+                    .addErrors(failure.getType() + ": " + failure.getOriginalMessage())
+                    .build();
+            throw failure;
+        }
+    }
 
     private ShippingOption findOption(RecommendShippingOptionResponse response, String optionId) {
         return response.getOptionsList().stream()

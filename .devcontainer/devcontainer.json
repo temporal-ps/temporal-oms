@@ -12,18 +12,18 @@
     "ghcr.io/devcontainers/features/java:1": {
       "version": "21",
       "installMaven": true,
-      "mavenVersion": "3.9.9"
+      "mavenVersion": "3.10.2"
     },
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "25.2.1"
+      "version": "24.24.0"
     },
     "ghcr.io/devcontainers/features/docker-in-docker:2": {
       "version": "latest",
       "moby": true
     },
     "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
-      "version": "1.28.2",
-      "helm": "3.9.0",
+      "version": "1.37.4",
+      "helm": "3.22.2",
       "minikube": "none"
     }
   },

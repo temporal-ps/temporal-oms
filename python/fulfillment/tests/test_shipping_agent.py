@@ -6,6 +6,7 @@ All tests run with retry_policy.maximum_attempts=1 and treat all exceptions as f
 from __future__ import annotations
 
 import asyncio
+import shutil
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import AsyncIterator
@@ -13,12 +14,14 @@ from typing import AsyncIterator
 import pytest
 import temporalio.api.nexus.v1 as nexus_v1
 import temporalio.api.operatorservice.v1 as operator_v1
-from temporalio.client import Client
+from temporalio.client import Client, WorkflowExecutionStatus, WorkflowUpdateFailedError
 from temporalio.common import RetryPolicy
-from temporalio.exceptions import ApplicationError
+from temporalio.exceptions import ActivityError, ApplicationError, NexusOperationError
 from temporalio.testing import WorkflowEnvironment
-from temporalio.worker import Worker
-from temporalio import activity
+from temporalio.worker import Replayer, Worker
+from temporalio import activity, workflow
+
+from src.converter import proto_pydantic_data_converter
 
 from acme.common.v1.llm_p2p import (
     LlmContentBlock,
@@ -63,7 +66,7 @@ from acme.fulfillment.domain.v1.inventory_p2p import (
     LookupInventoryAddressRequest,
     LookupInventoryAddressResponse,
 )
-from acme.fulfillment.domain.v1.values_p2p import LocationRiskSummary, RiskLevel
+from acme.fulfillment.domain.v1.values_p2p import Errors, LocationRiskSummary, RiskLevel
 from acme.fulfillment.domain.v1.workflows_p2p import (
     VerifyAddressRequest,
     VerifyAddressResponse,
@@ -71,6 +74,7 @@ from acme.fulfillment.domain.v1.workflows_p2p import (
 from nexusrpc.handler import StartOperationContext, service_handler, sync_operation
 from src.agents.workflows.shipping_agent import ShippingAgent
 from src.services.inventory_service import InventoryService
+from src.services.shipping_agent_impl import ShippingAgentImpl
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -189,9 +193,27 @@ _INTEGRATIONS_ENDPOINT = "oms-integrations-v1"
 
 
 @asynccontextmanager
+async def _dev_env() -> AsyncIterator[WorkflowEnvironment]:
+    """Start a CLI dev server with the integrations Nexus endpoint registered."""
+    async with await WorkflowEnvironment.start_local(
+        data_converter=proto_pydantic_data_converter,
+        dev_server_existing_path=shutil.which("temporal"),
+    ) as env:
+        spec = nexus_v1.EndpointSpec(name=_INTEGRATIONS_ENDPOINT)
+        spec.target.worker.namespace = env.client.namespace
+        spec.target.worker.task_queue = "fulfillment"
+        await env.client.operator_service.create_nexus_endpoint(
+            operator_v1.CreateNexusEndpointRequest(spec=spec)
+        )
+        yield env
+
+
+@asynccontextmanager
 async def _test_env() -> AsyncIterator[WorkflowEnvironment]:
     """Start a time-skipping test environment with the integrations Nexus endpoint registered."""
-    async with await WorkflowEnvironment.start_time_skipping() as env:
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=proto_pydantic_data_converter,
+    ) as env:
         spec = nexus_v1.EndpointSpec(name=_INTEGRATIONS_ENDPOINT)
         spec.target.worker.namespace = env.client.namespace
         spec.target.worker.task_queue = "fulfillment"
@@ -898,3 +920,170 @@ async def test_ttl_expiry_triggers_refetch() -> None:
             resp2 = await handle.execute_update(ShippingAgent.recommend_shipping_option, req)
             assert resp2.cache_hit is False
             assert llm_call_count == 2
+
+
+def _unauthorized_error() -> ApplicationError:
+    return ApplicationError(
+        "anthropic API rejected call_llm with HTTP 401: invalid x-api-key",
+        {"provider": "anthropic", "status_code": 401, "request_id": "req_test"},
+        type=Errors.ERROR_UNAUTHORIZED.name,
+        non_retryable=True,
+    )
+
+
+def _assert_update_failed_with(err: WorkflowUpdateFailedError, error_type: str) -> None:
+    assert isinstance(err.cause, ApplicationError)
+    assert err.cause.type == error_type
+    assert err.cause.non_retryable is True
+
+
+@pytest.mark.asyncio
+async def test_unauthorized_fails_waiting_updates_and_agent_keeps_running() -> None:
+    """ERROR_UNAUTHORIZED fails the in-flight Updates, keeps the agent running, and the next call recovers."""
+    llm_call_count = 0
+    second_call_started = asyncio.Event()
+
+    @activity.defn(name="call_llm")
+    async def faulting_llm(messages: list, tools: list) -> LlmResponse:
+        nonlocal llm_call_count
+        llm_call_count += 1
+        call = llm_call_count
+        if call == 1:
+            await second_call_started.wait()
+            raise _unauthorized_error()
+        if call == 2:
+            second_call_started.set()
+            await asyncio.Event().wait()  # blocks until the workflow cancels this attempt
+        return _finalize_response(_PROCEED_INPUT)
+
+    async with _dev_env() as env:
+        workers = _make_workers(env.client, faulting_llm)
+        async with workers[0], workers[1], workers[2]:
+            handle = await _start_agent(env.client, wf_id=f"{_CUSTOMER_ID}-unauthorized")
+
+            first = asyncio.create_task(
+                handle.execute_update(ShippingAgent.recommend_shipping_option, _base_request())
+            )
+            await asyncio.sleep(0.5)  # first Update reaches call_llm before the second
+            second = asyncio.create_task(
+                handle.execute_update(
+                    ShippingAgent.recommend_shipping_option,
+                    _base_request(selected_delivery_days=3),
+                )
+            )
+            results = await asyncio.gather(first, second, return_exceptions=True)
+
+            for result in results:
+                assert isinstance(result, WorkflowUpdateFailedError), result
+                _assert_update_failed_with(result, Errors.ERROR_UNAUTHORIZED.name)
+
+            desc = await handle.describe()
+            assert desc.status == WorkflowExecutionStatus.RUNNING
+
+            recovered = await handle.execute_update(
+                ShippingAgent.recommend_shipping_option, _base_request()
+            )
+            assert recovered.recommendation.outcome == RecommendationOutcome.PROCEED
+            assert llm_call_count == 3
+
+            history = await handle.fetch_history()
+        await Replayer(
+            workflows=[ShippingAgent], data_converter=proto_pydantic_data_converter
+        ).replay_workflow(history)
+
+
+@workflow.defn(sandboxed=False)
+class _ShippingAgentNexusCaller:
+    """Calls the ShippingAgent Nexus operation and returns the failure cause chain."""
+
+    @workflow.run
+    async def run(self, req: RecommendShippingOptionRequest) -> list[list]:
+        client = workflow.create_nexus_client(
+            service="ShippingAgent", endpoint=_SHIPPING_AGENT_ENDPOINT
+        )
+        try:
+            await client.execute_operation(
+                "recommendShippingOption",
+                req,
+                output_type=RecommendShippingOptionResponse,
+                schedule_to_close_timeout=timedelta(seconds=30),
+            )
+        except NexusOperationError as err:
+            chain: list[list] = []
+            cause: BaseException | None = err.cause
+            while cause is not None:
+                chain.append([
+                    type(cause).__name__,
+                    getattr(cause, "type", None),
+                    getattr(cause, "non_retryable", None),
+                ])
+                cause = cause.__cause__
+            return chain
+        return []
+
+
+_SHIPPING_AGENT_ENDPOINT = "shipping-agent"
+
+
+@pytest.mark.asyncio
+async def test_nexus_caller_receives_non_retryable_unauthorized() -> None:
+    """The Nexus caller gets a failed operation carrying ERROR_UNAUTHORIZED, not a retried handler error."""
+
+    @activity.defn(name="call_llm")
+    async def unauthorized_llm(messages: list, tools: list) -> LlmResponse:
+        raise _unauthorized_error()
+
+    async with _dev_env() as env:
+        spec = nexus_v1.EndpointSpec(name=_SHIPPING_AGENT_ENDPOINT)
+        spec.target.worker.namespace = env.client.namespace
+        spec.target.worker.task_queue = "agents"
+        await env.client.operator_service.create_nexus_endpoint(
+            operator_v1.CreateNexusEndpointRequest(spec=spec)
+        )
+        integrations_worker = Worker(
+            env.client,
+            task_queue="fulfillment",
+            nexus_service_handlers=[MockInventoryService()],
+        )
+        agents_worker = Worker(
+            env.client,
+            task_queue="agents",
+            workflows=[ShippingAgent, _ShippingAgentNexusCaller],
+            activities=[unauthorized_llm, mock_build_system_prompt],
+            nexus_service_handlers=[ShippingAgentImpl()],
+        )
+        async with integrations_worker, agents_worker:
+            chain = await env.client.execute_workflow(
+                _ShippingAgentNexusCaller.run,
+                _base_request(),
+                id="nexus-caller-unauthorized",
+                task_queue="agents",
+                execution_timeout=timedelta(seconds=60),
+            )
+
+            assert ["ApplicationError", Errors.ERROR_UNAUTHORIZED.name, True] in chain, chain
+
+            agent = env.client.get_workflow_handle(_CUSTOMER_ID)
+            desc = await agent.describe()
+            assert desc.status == WorkflowExecutionStatus.RUNNING
+
+
+@pytest.mark.asyncio
+async def test_retryable_llm_failure_is_not_converted() -> None:
+    """A retryable call_llm failure keeps its original type after retries are exhausted."""
+
+    @activity.defn(name="call_llm")
+    async def overloaded_llm(messages: list, tools: list) -> LlmResponse:
+        raise ApplicationError("overloaded", type="OverloadedError")
+
+    async with _dev_env() as env:
+        workers = _make_workers(env.client, overloaded_llm)
+        async with workers[0], workers[1], workers[2]:
+            handle = await _start_agent(env.client, wf_id=f"{_CUSTOMER_ID}-overloaded")
+            with pytest.raises(WorkflowUpdateFailedError) as exc_info:
+                await handle.execute_update(
+                    ShippingAgent.recommend_shipping_option, _base_request()
+                )
+            assert isinstance(exc_info.value.cause, ActivityError)
+            desc = await handle.describe()
+            assert desc.status == WorkflowExecutionStatus.RUNNING

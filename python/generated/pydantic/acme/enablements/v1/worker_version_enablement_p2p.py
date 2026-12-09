@@ -1,7 +1,7 @@
 # This is an automatically generated file, please do not change
 # gen by protobuf_to_pydantic[v0.3.3.1](https://github.com/so1n/protobuf_to_pydantic)
-# Protobuf Version: 6.33.6 
-# Pydantic Version: 2.13.0 
+# Protobuf Version: 7.36.2 
+# Pydantic Version: 2.14.4 
 from ..domain.v1.commerce_p2p import BusinessScenario
 from ..domain.v1.commerce_p2p import DemoScenario
 from datetime import datetime
@@ -51,13 +51,13 @@ class StartWorkerVersionEnablementRequest(BaseModel):
      Start a worker versioning enablement demonstration
     """
 
-    enablement_id: str = Field(default="")# e.g., "demo-session-2026-03-18"
-    order_count: int = Field(default=0)# How many orders to process (e.g., 20)
-    submit_rate_per_min: int = Field(default=0)# Orders per minute (e.g., 12)
-    timeout: Annotated[timedelta, BeforeValidator(Timedelta.validate)] = Field(default_factory=timedelta)# How long to run (e.g., 5 minutes)
+    enablement_id: str = Field(default="")
+    order_count: int = Field(default=0)
+    submit_rate_per_min: int = Field(default=0)
+    timeout: Annotated[timedelta, BeforeValidator(Timedelta.validate)] = Field(default_factory=timedelta)
     order_id_seed: typing.Optional[str] = Field(default="")
-    scenario_weights: typing.List[ScenarioWeight] = Field(default_factory=list)# weighted mix of DemoScenario; empty defaults to mostly NORMAL
-    business_scenario_weights: typing.List[BusinessScenarioWeight] = Field(default_factory=list)# weighted mix of BusinessScenario; empty defaults to mostly NORMAL
+    scenario_weights: typing.List[ScenarioWeight] = Field(default_factory=list)
+    business_scenario_weights: typing.List[BusinessScenarioWeight] = Field(default_factory=list)
 
 class DeployWorkerVersionRequest(BaseModel):
     deployment_name: str = Field(default="")
@@ -95,11 +95,11 @@ class WorkerVersionEnablementState(BaseModel):
     args: StartWorkerVersionEnablementRequest = Field(default_factory=StartWorkerVersionEnablementRequest)
     current_phase: "WorkerVersionEnablementState.DemoPhase" = Field(default=0)
 # Activity metrics
-    orders_submitted_count: int = Field(default=0)# How many times submitOrder() was called
-    orders_per_minute: float = Field(default=0.0)# Current submission rate
-    active_versions: typing.List[str] = Field(default_factory=list)# ["v1"] or ["v1", "v2"] depending on phase
+    orders_submitted_count: int = Field(default=0)
+    orders_per_minute: float = Field(default=0.0)
+    active_versions: typing.List[str] = Field(default_factory=list)
 # Versioning info
-    last_transition_at: datetime = Field(default_factory=datetime.now)# When transitionToV2 was signaled
+    last_transition_at: datetime = Field(default_factory=datetime.now)
     deploy_requests: typing.List[DeployWorkerVersionRequest] = Field(default_factory=list)
     deployments: typing.List[DeployWorkerVersionResponse] = Field(default_factory=list)
 
@@ -186,4 +186,4 @@ class LoadGenerationState(BaseModel):
     model_config = ConfigDict(validate_default=True)
     enablement_id: str = Field(default="")
     status: "LoadGenerationState.ExecutionStatus" = Field(default=0)
-    orders_submitted_count: int = Field(default=0)# from the activity's last heartbeat details
+    orders_submitted_count: int = Field(default=0)

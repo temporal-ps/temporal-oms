@@ -32,7 +32,10 @@ spec:
       labels:
         app: {NAME}
       annotations:
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{MANAGEMENT_PORT}"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: {NAME}
     spec:
       containers:
       - name: worker

@@ -124,12 +124,17 @@ temporal workflow show --workflow-id {orderId} --namespace apps --output json > 
 
 ## Monitoring
 
-### Prometheus Metrics
+### Prometheus Metrics and Traces
 
-Apps API exposes metrics at:
+Every Java service exposes metrics on its management port, and the Python worker
+on port 9074:
 ```bash
-curl http://localhost:8080/actuator/prometheus
+curl http://localhost:9091/actuator/prometheus   # apps-api
+curl http://localhost:9074/metrics               # python-fulfillment-worker
 ```
+
+To view metrics and traces in dashboards, run an observability stack; see
+[OBSERVABILITY.md](OBSERVABILITY.md).
 
 Key metrics:
 - `temporal_workflow_execution_started_total`

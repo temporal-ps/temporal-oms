@@ -11,6 +11,7 @@ kubectl delete namespace \
   temporal-oms-fulfillment \
   temporal-oms-enablements \
   temporal-oms-web \
+  temporal-oms-observability \
   --ignore-not-found \
   --wait=false \
   2>/dev/null || true

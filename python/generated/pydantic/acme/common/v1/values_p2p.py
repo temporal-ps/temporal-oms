@@ -1,7 +1,7 @@
 # This is an automatically generated file, please do not change
 # gen by protobuf_to_pydantic[v0.3.3.1](https://github.com/so1n/protobuf_to_pydantic)
-# Protobuf Version: 6.33.6 
-# Pydantic Version: 2.13.0 
+# Protobuf Version: 7.36.2 
+# Pydantic Version: 2.14.4 
 from datetime import datetime
 from google.protobuf.message import Message  # type: ignore
 from pydantic import BaseModel
@@ -10,8 +10,8 @@ import typing
 
 
 class Money(BaseModel):
-    currency: str = Field(default="")# ISO 4217 currency code (USD, EUR, JPY, etc.)
-    units: int = Field(default=0)# Amount in minor units (ISO 4217 exponent)
+    currency: str = Field(default="")
+    units: int = Field(default=0)
 
 class Coordinate(BaseModel):
     """
@@ -27,17 +27,17 @@ class EasyPostAddress(BaseModel):
  The id is used downstream to create EasyPost Shipments without re-verifying.
     """
 
-    id: str = Field(default="")# EasyPost address ID
+    id: str = Field(default="")
     street1: str = Field(default="")
     street2: str = Field(default="")
     city: str = Field(default="")
     state: str = Field(default="")
     zip: str = Field(default="")
     country: str = Field(default="")
-    residential: typing.Optional[bool] = Field(default=False)# affects carrier rate selection
-    coordinate: typing.Optional[Coordinate] = Field(default_factory=Coordinate)# lat/lng from EasyPost verification; required by get_location_events
-    timezone: str = Field(default="")# IANA tz identifier from verifications.delivery.details.time_zone (e.g. "America/New_York")
-    company: str = Field(default="")# company name on the address (required by carriers for from_address)
+    residential: typing.Optional[bool] = Field(default=False)
+    coordinate: typing.Optional[Coordinate] = Field(default_factory=Coordinate)
+    timezone: str = Field(default="")
+    company: str = Field(default="")
 
 class EasyPostRate(BaseModel):
     rate_id: str = Field(default="")
@@ -50,7 +50,7 @@ class EasyPostShipment(BaseModel):
     selected_rate: EasyPostRate = Field(default_factory=EasyPostRate)
 
 class Address(BaseModel):
-    easypost: typing.Optional[EasyPostAddress] = Field(default_factory=EasyPostAddress)# populated after EasyPost verification
+    easypost: typing.Optional[EasyPostAddress] = Field(default_factory=EasyPostAddress)
 
 class Shipment(BaseModel):
     easypost: typing.Optional[EasyPostShipment] = Field(default_factory=EasyPostShipment)

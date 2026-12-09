@@ -14,7 +14,7 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class CompleteOrderRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("timestamp", "options", "order_id", "customer_id")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]
     OPTIONS_FIELD_NUMBER: _ClassVar[int]
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
@@ -26,7 +26,7 @@ class CompleteOrderRequest(_message.Message):
     def __init__(self, timestamp: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., options: _Optional[_Union[CompleteOrderRequestExecutionOptions, _Mapping]] = ..., order_id: _Optional[str] = ..., customer_id: _Optional[str] = ...) -> None: ...
 
 class CompleteOrderRequestExecutionOptions(_message.Message):
-    __slots__ = ()
+    __slots__ = ("completion_timeout_secs", "processing_timeout_secs", "oms_properties")
     COMPLETION_TIMEOUT_SECS_FIELD_NUMBER: _ClassVar[int]
     PROCESSING_TIMEOUT_SECS_FIELD_NUMBER: _ClassVar[int]
     OMS_PROPERTIES_FIELD_NUMBER: _ClassVar[int]
@@ -36,7 +36,7 @@ class CompleteOrderRequestExecutionOptions(_message.Message):
     def __init__(self, completion_timeout_secs: _Optional[int] = ..., processing_timeout_secs: _Optional[int] = ..., oms_properties: _Optional[_Union[_message_pb2.OmsProperties, _Mapping]] = ...) -> None: ...
 
 class GetCompleteOrderStateResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("args", "options", "errors", "submitted_orders", "captured_payments", "cancellation", "process_order", "processed_order")
     ARGS_FIELD_NUMBER: _ClassVar[int]
     OPTIONS_FIELD_NUMBER: _ClassVar[int]
     ERRORS_FIELD_NUMBER: _ClassVar[int]
@@ -56,7 +56,7 @@ class GetCompleteOrderStateResponse(_message.Message):
     def __init__(self, args: _Optional[_Union[CompleteOrderRequest, _Mapping]] = ..., options: _Optional[_Union[CompleteOrderRequestExecutionOptions, _Mapping]] = ..., errors: _Optional[_Iterable[str]] = ..., submitted_orders: _Optional[_Iterable[_Union[SubmitOrderRequest, _Mapping]]] = ..., captured_payments: _Optional[_Iterable[_Union[CapturePaymentRequest, _Mapping]]] = ..., cancellation: _Optional[_Union[CancelOrderRequest, _Mapping]] = ..., process_order: _Optional[_Union[_workflows_pb2.ProcessOrderRequest, _Mapping]] = ..., processed_order: _Optional[_Union[_workflows_pb2.GetProcessOrderStateResponse, _Mapping]] = ...) -> None: ...
 
 class GetOptionsRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("timestamp", "options")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]
     OPTIONS_FIELD_NUMBER: _ClassVar[int]
     timestamp: _timestamp_pb2.Timestamp
@@ -64,7 +64,7 @@ class GetOptionsRequest(_message.Message):
     def __init__(self, timestamp: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., options: _Optional[_Union[CompleteOrderRequestExecutionOptions, _Mapping]] = ...) -> None: ...
 
 class CancelOrderRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("timestamp", "reason", "cancelled_by")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]
     REASON_FIELD_NUMBER: _ClassVar[int]
     CANCELLED_BY_FIELD_NUMBER: _ClassVar[int]
@@ -78,7 +78,7 @@ class CancelOrderResponse(_message.Message):
     def __init__(self) -> None: ...
 
 class SubmitOrderRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("timestamp", "order_id", "order", "complete_order_request")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     ORDER_FIELD_NUMBER: _ClassVar[int]
@@ -90,7 +90,7 @@ class SubmitOrderRequest(_message.Message):
     def __init__(self, timestamp: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., order_id: _Optional[str] = ..., order: _Optional[_Union[_values_pb2_1.Order, _Mapping]] = ..., complete_order_request: _Optional[_Union[CompleteOrderRequest, _Mapping]] = ...) -> None: ...
 
 class CapturePaymentRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("timestamp", "order_id", "payment", "complete_order_request")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     PAYMENT_FIELD_NUMBER: _ClassVar[int]

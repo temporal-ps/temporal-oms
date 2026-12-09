@@ -19,8 +19,10 @@ spec:
         component: api
         namespace: apps
       annotations:
-        # OpenTelemetry auto-instrumentation
-        instrumentation.opentelemetry.io/inject-sdk: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9091"
+        prometheus.io/path: /actuator/prometheus
+        oms.acme.com/service: apps-api
     spec:
       containers:
       - name: api

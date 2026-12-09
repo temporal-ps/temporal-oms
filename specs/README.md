@@ -130,6 +130,13 @@ Provide feedback in PROGRESS.md → Feedback Items section.
 - **Goal:** K8s deployment changes for `fulfillment-workers`, Worker Versioning rollout for `apps` and `processing` task queues
 - **Next:** Spec to be written after fulfillment-order-workflow spec is approved
 
+### Observability: Metrics and Trace Egress
+- **Status:** Draft
+- **Goal:** Ship Temporal SDK metrics and traces out of k3d/KinD through an in-cluster OTel Collector to an external observability stack, with `local-up.sh` registering an OMS-owned targets file through a generic stack interface; same metric names, labels, and traces in every mode, no environment-specific application code
+- **Owner:** Temporal FDE Team
+- **Spec:** `specs/observability/`
+- **Next:** Tech lead review
+
 ### OMS Evolution
 - **Status:** Draft - Ready for Review
 - **Goal:** Represent every `apps.Order`/`processing.Order`/fulfillment version as real, coexisting code (package-per-version), and define OMS version as a named pin of one apps version + one processing version + one fulfillment version, so workshops/demos can run any point in the OMS's evolution

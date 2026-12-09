@@ -19,8 +19,6 @@ oms:
         integrations: oms-integrations-v1
         shipping-agent: oms-fulfillment-agents-v1
 
-otel.sdk.disabled: true
-
 logging:
   level:
     root: INFO
