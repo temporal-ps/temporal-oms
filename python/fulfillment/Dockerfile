@@ -1,11 +1,11 @@
 # Python worker Dockerfile for the fulfillment agents and shipping task queues.
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 
-RUN pip install --no-cache-dir uv && \
+RUN pip install --no-cache-dir uv==0.13.13 && \
     uv sync --frozen --no-dev
 
 COPY generated ./generated

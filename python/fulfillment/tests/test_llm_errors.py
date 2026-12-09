@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import anthropic
-import httpx
+import httpx2
 import pytest
 from temporalio.exceptions import ApplicationError
 from temporalio.testing import ActivityEnvironment
@@ -14,8 +14,8 @@ from src.agents.activities.llm_errors import non_retryable_error_type
 
 
 def _status_error(exc_type: type[anthropic.APIStatusError], status: int) -> anthropic.APIStatusError:
-    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-    response = httpx.Response(status, request=request, headers={"request-id": "req_test"})
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx2.Response(status, request=request, headers={"request-id": "req_test"})
     return exc_type("invalid x-api-key", response=response, body=None)
 
 

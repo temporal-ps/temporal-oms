@@ -1,7 +1,7 @@
 # This is an automatically generated file, please do not change
 # gen by protobuf_to_pydantic[v0.3.3.1](https://github.com/so1n/protobuf_to_pydantic)
-# Protobuf Version: 6.33.6 
-# Pydantic Version: 2.13.0 
+# Protobuf Version: 7.36.2 
+# Pydantic Version: 2.14.4 
 from ....common.v1.values_p2p import Address
 from ....common.v1.values_p2p import Money
 from ....common.v1.values_p2p import Shipment
@@ -81,12 +81,12 @@ class ShippingOptionLegacy(BaseModel):
     service_level: str = Field(default="")
     cost_cents: int = Field(default=0)
     estimated_days: int = Field(default=0)
-    score: float = Field(default=0.0)# AI-computed score
+    score: float = Field(default=0.0)
 
 class FindOptimalShippingResponse(BaseModel):
     options: typing.List[ShippingOptionLegacy] = Field(default_factory=list)
-    recommended: ShippingOptionLegacy = Field(default_factory=ShippingOptionLegacy)# AI-selected
-    reasoning: str = Field(default="")# LLM explanation
+    recommended: ShippingOptionLegacy = Field(default_factory=ShippingOptionLegacy)
+    reasoning: str = Field(default="")
 
 class AllocateInventoryRequest(BaseModel):
     """
@@ -203,7 +203,7 @@ class VerifyAddressRequest(BaseModel):
     customer_id: str = Field(default="")
 
 class VerifyAddressResponse(BaseModel):
-    address: Address = Field(default_factory=Address)# easypost_address populated after verification
+    address: Address = Field(default_factory=Address)
 
 class LoadFulfillmentOptionsRequest(BaseModel):
     order_id: str = Field(default="")
@@ -337,7 +337,7 @@ class CarrierRate(BaseModel):
     estimated_days: int = Field(default=0)
 
 class GetCarrierRatesResponse(BaseModel):
-    shipment_id: str = Field(default="")# EasyPost Shipment ID, passed to printShippingLabel
+    shipment_id: str = Field(default="")
     rates: typing.List[CarrierRate] = Field(default_factory=list)
 
 class PrintShippingLabelRequest(BaseModel):

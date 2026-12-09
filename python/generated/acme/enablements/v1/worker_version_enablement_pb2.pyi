@@ -28,7 +28,7 @@ FAILED: RolloutStepStatus
 SKIPPED: RolloutStepStatus
 
 class StartWorkerVersionEnablementRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("enablement_id", "order_count", "submit_rate_per_min", "timeout", "order_id_seed", "scenario_weights", "business_scenario_weights")
     ENABLEMENT_ID_FIELD_NUMBER: _ClassVar[int]
     ORDER_COUNT_FIELD_NUMBER: _ClassVar[int]
     SUBMIT_RATE_PER_MIN_FIELD_NUMBER: _ClassVar[int]
@@ -46,7 +46,7 @@ class StartWorkerVersionEnablementRequest(_message.Message):
     def __init__(self, enablement_id: _Optional[str] = ..., order_count: _Optional[int] = ..., submit_rate_per_min: _Optional[int] = ..., timeout: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., order_id_seed: _Optional[str] = ..., scenario_weights: _Optional[_Iterable[_Union[ScenarioWeight, _Mapping]]] = ..., business_scenario_weights: _Optional[_Iterable[_Union[BusinessScenarioWeight, _Mapping]]] = ...) -> None: ...
 
 class ScenarioWeight(_message.Message):
-    __slots__ = ()
+    __slots__ = ("scenario", "weight")
     SCENARIO_FIELD_NUMBER: _ClassVar[int]
     WEIGHT_FIELD_NUMBER: _ClassVar[int]
     scenario: _commerce_pb2.DemoScenario
@@ -54,7 +54,7 @@ class ScenarioWeight(_message.Message):
     def __init__(self, scenario: _Optional[_Union[_commerce_pb2.DemoScenario, str]] = ..., weight: _Optional[int] = ...) -> None: ...
 
 class BusinessScenarioWeight(_message.Message):
-    __slots__ = ()
+    __slots__ = ("scenario", "weight")
     SCENARIO_FIELD_NUMBER: _ClassVar[int]
     WEIGHT_FIELD_NUMBER: _ClassVar[int]
     scenario: _commerce_pb2.BusinessScenario
@@ -62,7 +62,7 @@ class BusinessScenarioWeight(_message.Message):
     def __init__(self, scenario: _Optional[_Union[_commerce_pb2.BusinessScenario, str]] = ..., weight: _Optional[int] = ...) -> None: ...
 
 class WorkerVersionEnablementState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("enablement_id", "args", "current_phase", "orders_submitted_count", "orders_per_minute", "active_versions", "last_transition_at", "deploy_requests", "deployments")
     class DemoPhase(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
         __slots__ = ()
         DEMO_PHASE_UNSPECIFIED: _ClassVar[WorkerVersionEnablementState.DemoPhase]
@@ -96,7 +96,7 @@ class WorkerVersionEnablementState(_message.Message):
     def __init__(self, enablement_id: _Optional[str] = ..., args: _Optional[_Union[StartWorkerVersionEnablementRequest, _Mapping]] = ..., current_phase: _Optional[_Union[WorkerVersionEnablementState.DemoPhase, str]] = ..., orders_submitted_count: _Optional[int] = ..., orders_per_minute: _Optional[float] = ..., active_versions: _Optional[_Iterable[str]] = ..., last_transition_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., deploy_requests: _Optional[_Iterable[_Union[DeployWorkerVersionRequest, _Mapping]]] = ..., deployments: _Optional[_Iterable[_Union[DeployWorkerVersionResponse, _Mapping]]] = ...) -> None: ...
 
 class SubmitOneOrderRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("enablement_id", "order_id_prefix", "scenario", "business_scenario")
     ENABLEMENT_ID_FIELD_NUMBER: _ClassVar[int]
     ORDER_ID_PREFIX_FIELD_NUMBER: _ClassVar[int]
     SCENARIO_FIELD_NUMBER: _ClassVar[int]
@@ -108,7 +108,7 @@ class SubmitOneOrderRequest(_message.Message):
     def __init__(self, enablement_id: _Optional[str] = ..., order_id_prefix: _Optional[str] = ..., scenario: _Optional[_Union[_commerce_pb2.DemoScenario, str]] = ..., business_scenario: _Optional[_Union[_commerce_pb2.BusinessScenario, str]] = ...) -> None: ...
 
 class SubmitOneOrderResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("order_id", "charge_id")
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     CHARGE_ID_FIELD_NUMBER: _ClassVar[int]
     order_id: str
@@ -116,7 +116,7 @@ class SubmitOneOrderResponse(_message.Message):
     def __init__(self, order_id: _Optional[str] = ..., charge_id: _Optional[str] = ...) -> None: ...
 
 class DeployWorkerVersionRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("deployment_name", "build_id", "version", "replica_count")
     DEPLOYMENT_NAME_FIELD_NUMBER: _ClassVar[int]
     BUILD_ID_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
@@ -128,7 +128,7 @@ class DeployWorkerVersionRequest(_message.Message):
     def __init__(self, deployment_name: _Optional[str] = ..., build_id: _Optional[str] = ..., version: _Optional[str] = ..., replica_count: _Optional[int] = ...) -> None: ...
 
 class DeployWorkerVersionResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("workflow_class", "current_version_set", "describe_output")
     WORKFLOW_CLASS_FIELD_NUMBER: _ClassVar[int]
     CURRENT_VERSION_SET_FIELD_NUMBER: _ClassVar[int]
     DESCRIBE_OUTPUT_FIELD_NUMBER: _ClassVar[int]
@@ -138,7 +138,7 @@ class DeployWorkerVersionResponse(_message.Message):
     def __init__(self, workflow_class: _Optional[str] = ..., current_version_set: _Optional[bool] = ..., describe_output: _Optional[str] = ...) -> None: ...
 
 class OmsVersionRow(_message.Message):
-    __slots__ = ()
+    __slots__ = ("oms_version", "apps_version", "processing_version", "fulfillment_version", "description", "future")
     OMS_VERSION_FIELD_NUMBER: _ClassVar[int]
     APPS_VERSION_FIELD_NUMBER: _ClassVar[int]
     PROCESSING_VERSION_FIELD_NUMBER: _ClassVar[int]
@@ -154,13 +154,13 @@ class OmsVersionRow(_message.Message):
     def __init__(self, oms_version: _Optional[str] = ..., apps_version: _Optional[str] = ..., processing_version: _Optional[str] = ..., fulfillment_version: _Optional[str] = ..., description: _Optional[str] = ..., future: _Optional[bool] = ...) -> None: ...
 
 class ListOmsVersionsResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("rows",)
     ROWS_FIELD_NUMBER: _ClassVar[int]
     rows: _containers.RepeatedCompositeFieldContainer[OmsVersionRow]
     def __init__(self, rows: _Optional[_Iterable[_Union[OmsVersionRow, _Mapping]]] = ...) -> None: ...
 
 class StartOmsVersionRolloutRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("rollout_id", "oms_version")
     ROLLOUT_ID_FIELD_NUMBER: _ClassVar[int]
     OMS_VERSION_FIELD_NUMBER: _ClassVar[int]
     rollout_id: str
@@ -168,7 +168,7 @@ class StartOmsVersionRolloutRequest(_message.Message):
     def __init__(self, rollout_id: _Optional[str] = ..., oms_version: _Optional[str] = ...) -> None: ...
 
 class OmsVersionRolloutStep(_message.Message):
-    __slots__ = ()
+    __slots__ = ("bounded_context", "target_version", "status", "error_message", "result")
     BOUNDED_CONTEXT_FIELD_NUMBER: _ClassVar[int]
     TARGET_VERSION_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
@@ -182,7 +182,7 @@ class OmsVersionRolloutStep(_message.Message):
     def __init__(self, bounded_context: _Optional[str] = ..., target_version: _Optional[str] = ..., status: _Optional[_Union[RolloutStepStatus, str]] = ..., error_message: _Optional[str] = ..., result: _Optional[_Union[DeployWorkerVersionResponse, _Mapping]] = ...) -> None: ...
 
 class OmsVersionRolloutState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("rollout_id", "oms_version", "overall_status", "steps", "error_message")
     ROLLOUT_ID_FIELD_NUMBER: _ClassVar[int]
     OMS_VERSION_FIELD_NUMBER: _ClassVar[int]
     OVERALL_STATUS_FIELD_NUMBER: _ClassVar[int]
@@ -196,7 +196,7 @@ class OmsVersionRolloutState(_message.Message):
     def __init__(self, rollout_id: _Optional[str] = ..., oms_version: _Optional[str] = ..., overall_status: _Optional[_Union[RolloutStepStatus, str]] = ..., steps: _Optional[_Iterable[_Union[OmsVersionRolloutStep, _Mapping]]] = ..., error_message: _Optional[str] = ...) -> None: ...
 
 class LoadGenerationState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("enablement_id", "status", "orders_submitted_count")
     class ExecutionStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
         __slots__ = ()
         EXECUTION_STATUS_UNSPECIFIED: _ClassVar[LoadGenerationState.ExecutionStatus]

@@ -1,7 +1,7 @@
 # This is an automatically generated file, please do not change
 # gen by protobuf_to_pydantic[v0.3.3.1](https://github.com/so1n/protobuf_to_pydantic)
-# Protobuf Version: 6.33.6 
-# Pydantic Version: 2.13.0 
+# Protobuf Version: 7.36.2 
+# Pydantic Version: 2.14.4 
 from ....common.v1.values_p2p import Address
 from ....common.v1.values_p2p import Coordinate
 from ....common.v1.values_p2p import Money
@@ -40,8 +40,8 @@ class GetLocationEventsRequest(BaseModel):
 # Value is in kilometers (e.g. 2.0).
     within_km: float = Field(default=0.0)
 # Delivery window: events active at any point between ship and delivery dates.
-    active_from: datetime = Field(default_factory=datetime.now)# ship date
-    active_to: datetime = Field(default_factory=datetime.now)# expected delivery date
+    active_from: datetime = Field(default_factory=datetime.now)
+    active_to: datetime = Field(default_factory=datetime.now)
 # IANA TZ Database identifier for the destination (e.g. "America/New_York").
 # IANA timezone associated with the verified address.
     timezone: str = Field(default="")
@@ -83,13 +83,13 @@ class ShippingRecommendation(BaseModel):
     model_config = ConfigDict(validate_default=True)
     outcome: RecommendationOutcome = Field(default=0)
     recommended_option_id: str = Field(default="")
-    reasoning: str = Field(default="")# LLM explanation for logging and support visibility
-    margin_delta_cents: int = Field(default=0)# positive = over margin, negative = savings
+    reasoning: str = Field(default="")
+    margin_delta_cents: int = Field(default=0)
     origin_risk_level: RiskLevel = Field(default=0)
     destination_risk_level: RiskLevel = Field(default=0)
 
 class ShippingAgentExecutionOptions(BaseModel):
-    cache_ttl_secs: typing.Optional[int] = Field(default=0)# default 1800 (30 minutes)
+    cache_ttl_secs: typing.Optional[int] = Field(default=0)
 
 class StartShippingAgentRequest(BaseModel):
     """

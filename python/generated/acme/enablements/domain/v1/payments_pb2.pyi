@@ -9,7 +9,7 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class PaymentChargeState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("charge_id", "order_id", "customer_id", "amount_cents", "card_last_four", "status", "decline_reason", "authorized_at", "captured_at")
     CHARGE_ID_FIELD_NUMBER: _ClassVar[int]
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     CUSTOMER_ID_FIELD_NUMBER: _ClassVar[int]
@@ -31,7 +31,7 @@ class PaymentChargeState(_message.Message):
     def __init__(self, charge_id: _Optional[str] = ..., order_id: _Optional[str] = ..., customer_id: _Optional[str] = ..., amount_cents: _Optional[int] = ..., card_last_four: _Optional[str] = ..., status: _Optional[str] = ..., decline_reason: _Optional[str] = ..., authorized_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., captured_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class PaymentEvent(_message.Message):
-    __slots__ = ()
+    __slots__ = ("event_id", "type", "created", "charge")
     EVENT_ID_FIELD_NUMBER: _ClassVar[int]
     TYPE_FIELD_NUMBER: _ClassVar[int]
     CREATED_FIELD_NUMBER: _ClassVar[int]
@@ -43,7 +43,7 @@ class PaymentEvent(_message.Message):
     def __init__(self, event_id: _Optional[str] = ..., type: _Optional[str] = ..., created: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., charge: _Optional[_Union[PaymentChargeState, _Mapping]] = ...) -> None: ...
 
 class CreateChargeRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("order_id", "customer_id", "amount_cents", "card_number")
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     CUSTOMER_ID_FIELD_NUMBER: _ClassVar[int]
     AMOUNT_CENTS_FIELD_NUMBER: _ClassVar[int]
@@ -55,13 +55,13 @@ class CreateChargeRequest(_message.Message):
     def __init__(self, order_id: _Optional[str] = ..., customer_id: _Optional[str] = ..., amount_cents: _Optional[int] = ..., card_number: _Optional[str] = ...) -> None: ...
 
 class CaptureChargeRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("charge_id",)
     CHARGE_ID_FIELD_NUMBER: _ClassVar[int]
     charge_id: str
     def __init__(self, charge_id: _Optional[str] = ...) -> None: ...
 
 class VoidChargeRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("charge_id",)
     CHARGE_ID_FIELD_NUMBER: _ClassVar[int]
     charge_id: str
     def __init__(self, charge_id: _Optional[str] = ...) -> None: ...

@@ -11,6 +11,7 @@ import io.nexusrpc.handler.ServiceImpl;
 import io.temporal.api.enums.v1.WorkflowIdConflictPolicy;
 import io.temporal.api.enums.v1.WorkflowIdReusePolicy;
 import io.temporal.client.*;
+import io.temporal.nexus.Nexus;
 import io.temporal.nexus.TemporalOperationHandler;
 import io.temporal.nexus.TemporalOperationResult;
 import org.slf4j.Logger;
@@ -28,7 +29,7 @@ public class AppsServiceImpl {
      */
     @OperationImpl
     public OperationHandler<CapturePaymentRequest, GetCompleteOrderStateResponse> capturePayment() {
-        return TemporalOperationHandler.create((context, client, request) -> {
+        return TemporalOperationHandler.create((client, request) -> {
             var orderId = request.getOrderId();
             if (request.hasCompleteOrderRequest()) {
                 var workflow = client.getWorkflowClient().newWorkflowStub(Order.class, startOptions(orderId));
@@ -37,7 +38,7 @@ public class AppsServiceImpl {
                         workflow::capturePayment,
                         request,
                         UpdateOptions.<GetCompleteOrderStateResponse>newBuilder()
-                                .setUpdateId(context.getRequestId())
+                                .setUpdateId(Nexus.getOperationContext().getInfo().getRequestId())
                                 .build(),
                         new WithStartWorkflowOperation<>(workflow::execute, request.getCompleteOrderRequest())));
             }
@@ -59,7 +60,7 @@ public class AppsServiceImpl {
      */
     @OperationImpl
     public OperationHandler<SubmitOrderRequest, GetCompleteOrderStateResponse> submitOrder() {
-        return TemporalOperationHandler.create((context, client, request) -> {
+        return TemporalOperationHandler.create((client, request) -> {
             var orderId = request.getOrderId();
             if (request.hasCompleteOrderRequest()) {
                 var workflow = client.getWorkflowClient().newWorkflowStub(Order.class, startOptions(orderId));
@@ -68,7 +69,7 @@ public class AppsServiceImpl {
                         workflow::submitOrder,
                         request,
                         UpdateOptions.<GetCompleteOrderStateResponse>newBuilder()
-                                .setUpdateId(context.getRequestId())
+                                .setUpdateId(Nexus.getOperationContext().getInfo().getRequestId())
                                 .build(),
                         new WithStartWorkflowOperation<>(workflow::execute, request.getCompleteOrderRequest())));
             }

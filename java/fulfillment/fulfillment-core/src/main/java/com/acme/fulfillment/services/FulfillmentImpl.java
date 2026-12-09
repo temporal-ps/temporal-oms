@@ -70,7 +70,7 @@ public class FulfillmentImpl {
     @OperationImpl
     public OperationHandler<FulfillOrderRequest, FulfillOrderResponse> fulfillOrder() {
         return TemporalOperationHandler.create(
-                (context, client, input) -> {
+                (client, input) -> {
                     var orderId = input.getProcessedOrder().getOrderId();
                     logger.info("fulfillOrder Nexus operation for order_id={}", orderId);
                     UpdateOptions.Builder<FulfillOrderResponse> optionsBuilder =

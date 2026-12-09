@@ -1,7 +1,7 @@
 # This is an automatically generated file, please do not change
 # gen by protobuf_to_pydantic[v0.3.3.1](https://github.com/so1n/protobuf_to_pydantic)
-# Protobuf Version: 6.33.6 
-# Pydantic Version: 2.13.0 
+# Protobuf Version: 7.36.2 
+# Pydantic Version: 2.14.4 
 from ....common.v1.values_p2p import Address
 from ....common.v1.values_p2p import Money
 from ....common.v1.values_p2p import Shipment
@@ -42,7 +42,7 @@ class CommerceOrderState(BaseModel):
     items: typing.List[Item] = Field(default_factory=list)
     shipping_address: Address = Field(default_factory=Address)
     selected_shipment: typing.Optional[Shipment] = Field(default_factory=Shipment)
-    status: str = Field(default="")# PLACED
+    status: str = Field(default="")
     placed_at: datetime = Field(default_factory=datetime.now)
     scenario_options: ScenarioOptions = Field(default_factory=ScenarioOptions)
 
@@ -51,8 +51,8 @@ class CommerceOrderEvent(BaseModel):
      Event the Commerce App publishes to webhook subscribers.
     """
 
-    event_id: str = Field(default="")# unique per event; subscribers deduplicate redeliveries on it
-    type: str = Field(default="")# commerce.order.submitted
+    event_id: str = Field(default="")
+    type: str = Field(default="")
     created: datetime = Field(default_factory=datetime.now)
     order: CommerceOrderState = Field(default_factory=CommerceOrderState)
 
@@ -61,7 +61,7 @@ class CreateCommerceOrderRequest(BaseModel):
     items: typing.List[Item] = Field(default_factory=list)
     shipping_address: Address = Field(default_factory=Address)
     selected_shipment: typing.Optional[Shipment] = Field(default_factory=Shipment)
-    scenario_options: ScenarioOptions = Field(default_factory=ScenarioOptions)# from the Svelte checkout's floating scenario selector
+    scenario_options: ScenarioOptions = Field(default_factory=ScenarioOptions)
 # When true, the generated order ID contains "invalid" so the legacy processing
 # validation logic (string-matches on order ID) forces a validation failure.
 # Order ID is otherwise always server-generated; this is the only way to influence it.

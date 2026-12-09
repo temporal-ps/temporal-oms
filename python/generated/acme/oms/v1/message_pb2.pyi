@@ -8,13 +8,13 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class OmsProperties(_message.Message):
-    __slots__ = ()
+    __slots__ = ("apps", "processing", "risk")
     class BoundedContextConfig(_message.Message):
-        __slots__ = ()
+        __slots__ = ("nexus",)
         class NexusConfig(_message.Message):
-            __slots__ = ()
+            __slots__ = ("endpoints",)
             class EndpointsEntry(_message.Message):
-                __slots__ = ()
+                __slots__ = ("key", "value")
                 KEY_FIELD_NUMBER: _ClassVar[int]
                 VALUE_FIELD_NUMBER: _ClassVar[int]
                 key: str

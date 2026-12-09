@@ -21,6 +21,8 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer, Worker
 from temporalio import activity, workflow
 
+from src.converter import proto_pydantic_data_converter
+
 from acme.common.v1.llm_p2p import (
     LlmContentBlock,
     LlmMessage,
@@ -194,6 +196,7 @@ _INTEGRATIONS_ENDPOINT = "oms-integrations-v1"
 async def _dev_env() -> AsyncIterator[WorkflowEnvironment]:
     """Start a CLI dev server with the integrations Nexus endpoint registered."""
     async with await WorkflowEnvironment.start_local(
+        data_converter=proto_pydantic_data_converter,
         dev_server_existing_path=shutil.which("temporal"),
     ) as env:
         spec = nexus_v1.EndpointSpec(name=_INTEGRATIONS_ENDPOINT)
@@ -208,7 +211,9 @@ async def _dev_env() -> AsyncIterator[WorkflowEnvironment]:
 @asynccontextmanager
 async def _test_env() -> AsyncIterator[WorkflowEnvironment]:
     """Start a time-skipping test environment with the integrations Nexus endpoint registered."""
-    async with await WorkflowEnvironment.start_time_skipping() as env:
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=proto_pydantic_data_converter,
+    ) as env:
         spec = nexus_v1.EndpointSpec(name=_INTEGRATIONS_ENDPOINT)
         spec.target.worker.namespace = env.client.namespace
         spec.target.worker.task_queue = "fulfillment"
@@ -982,7 +987,9 @@ async def test_unauthorized_fails_waiting_updates_and_agent_keeps_running() -> N
             assert llm_call_count == 3
 
             history = await handle.fetch_history()
-        await Replayer(workflows=[ShippingAgent]).replay_workflow(history)
+        await Replayer(
+            workflows=[ShippingAgent], data_converter=proto_pydantic_data_converter
+        ).replay_workflow(history)
 
 
 @workflow.defn(sandboxed=False)

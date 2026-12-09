@@ -35,13 +35,13 @@ BUSINESS_SCENARIO_SLA_BREACH: BusinessScenario
 BUSINESS_SCENARIO_INVALID_ORDER: BusinessScenario
 
 class ScenarioOptions(_message.Message):
-    __slots__ = ()
+    __slots__ = ("scenario",)
     SCENARIO_FIELD_NUMBER: _ClassVar[int]
     scenario: DemoScenario
     def __init__(self, scenario: _Optional[_Union[DemoScenario, str]] = ...) -> None: ...
 
 class CommerceOrderState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("order_id", "customer_id", "items", "shipping_address", "selected_shipment", "status", "placed_at", "scenario_options")
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     CUSTOMER_ID_FIELD_NUMBER: _ClassVar[int]
     ITEMS_FIELD_NUMBER: _ClassVar[int]
@@ -61,7 +61,7 @@ class CommerceOrderState(_message.Message):
     def __init__(self, order_id: _Optional[str] = ..., customer_id: _Optional[str] = ..., items: _Optional[_Iterable[_Union[_values_pb2.Item, _Mapping]]] = ..., shipping_address: _Optional[_Union[_values_pb2_1.Address, _Mapping]] = ..., selected_shipment: _Optional[_Union[_values_pb2_1.Shipment, _Mapping]] = ..., status: _Optional[str] = ..., placed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., scenario_options: _Optional[_Union[ScenarioOptions, _Mapping]] = ...) -> None: ...
 
 class CommerceOrderEvent(_message.Message):
-    __slots__ = ()
+    __slots__ = ("event_id", "type", "created", "order")
     EVENT_ID_FIELD_NUMBER: _ClassVar[int]
     TYPE_FIELD_NUMBER: _ClassVar[int]
     CREATED_FIELD_NUMBER: _ClassVar[int]
@@ -73,7 +73,7 @@ class CommerceOrderEvent(_message.Message):
     def __init__(self, event_id: _Optional[str] = ..., type: _Optional[str] = ..., created: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., order: _Optional[_Union[CommerceOrderState, _Mapping]] = ...) -> None: ...
 
 class CreateCommerceOrderRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("customer_id", "items", "shipping_address", "selected_shipment", "scenario_options", "force_invalid_order_id")
     CUSTOMER_ID_FIELD_NUMBER: _ClassVar[int]
     ITEMS_FIELD_NUMBER: _ClassVar[int]
     SHIPPING_ADDRESS_FIELD_NUMBER: _ClassVar[int]
@@ -89,9 +89,9 @@ class CreateCommerceOrderRequest(_message.Message):
     def __init__(self, customer_id: _Optional[str] = ..., items: _Optional[_Iterable[_Union[_values_pb2.Item, _Mapping]]] = ..., shipping_address: _Optional[_Union[_values_pb2_1.Address, _Mapping]] = ..., selected_shipment: _Optional[_Union[_values_pb2_1.Shipment, _Mapping]] = ..., scenario_options: _Optional[_Union[ScenarioOptions, _Mapping]] = ..., force_invalid_order_id: _Optional[bool] = ...) -> None: ...
 
 class CommerceInventoryState(_message.Message):
-    __slots__ = ()
+    __slots__ = ("stock_by_item_id",)
     class StockByItemIdEntry(_message.Message):
-        __slots__ = ()
+        __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
         VALUE_FIELD_NUMBER: _ClassVar[int]
         key: str
@@ -102,7 +102,7 @@ class CommerceInventoryState(_message.Message):
     def __init__(self, stock_by_item_id: _Optional[_Mapping[str, int]] = ...) -> None: ...
 
 class HoldInventoryRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("order_id", "items")
     ORDER_ID_FIELD_NUMBER: _ClassVar[int]
     ITEMS_FIELD_NUMBER: _ClassVar[int]
     order_id: str
@@ -110,7 +110,7 @@ class HoldInventoryRequest(_message.Message):
     def __init__(self, order_id: _Optional[str] = ..., items: _Optional[_Iterable[_Union[_values_pb2.Item, _Mapping]]] = ...) -> None: ...
 
 class CommerceCatalogItem(_message.Message):
-    __slots__ = ()
+    __slots__ = ("item_id", "name", "description", "price_cents", "image_url", "available_stock")
     ITEM_ID_FIELD_NUMBER: _ClassVar[int]
     NAME_FIELD_NUMBER: _ClassVar[int]
     DESCRIPTION_FIELD_NUMBER: _ClassVar[int]
@@ -126,13 +126,13 @@ class CommerceCatalogItem(_message.Message):
     def __init__(self, item_id: _Optional[str] = ..., name: _Optional[str] = ..., description: _Optional[str] = ..., price_cents: _Optional[int] = ..., image_url: _Optional[str] = ..., available_stock: _Optional[int] = ...) -> None: ...
 
 class GetCommerceCatalogResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("items",)
     ITEMS_FIELD_NUMBER: _ClassVar[int]
     items: _containers.RepeatedCompositeFieldContainer[CommerceCatalogItem]
     def __init__(self, items: _Optional[_Iterable[_Union[CommerceCatalogItem, _Mapping]]] = ...) -> None: ...
 
 class CommerceShippingRateOption(_message.Message):
-    __slots__ = ()
+    __slots__ = ("rate_id", "carrier", "service_level", "cost", "estimated_days")
     RATE_ID_FIELD_NUMBER: _ClassVar[int]
     CARRIER_FIELD_NUMBER: _ClassVar[int]
     SERVICE_LEVEL_FIELD_NUMBER: _ClassVar[int]
@@ -146,7 +146,7 @@ class CommerceShippingRateOption(_message.Message):
     def __init__(self, rate_id: _Optional[str] = ..., carrier: _Optional[str] = ..., service_level: _Optional[str] = ..., cost: _Optional[_Union[_values_pb2_1.Money, _Mapping]] = ..., estimated_days: _Optional[int] = ...) -> None: ...
 
 class GetCommerceShippingRatesRequest(_message.Message):
-    __slots__ = ()
+    __slots__ = ("shipping_address", "items")
     SHIPPING_ADDRESS_FIELD_NUMBER: _ClassVar[int]
     ITEMS_FIELD_NUMBER: _ClassVar[int]
     shipping_address: _values_pb2_1.Address
@@ -154,7 +154,7 @@ class GetCommerceShippingRatesRequest(_message.Message):
     def __init__(self, shipping_address: _Optional[_Union[_values_pb2_1.Address, _Mapping]] = ..., items: _Optional[_Iterable[_Union[_values_pb2.Item, _Mapping]]] = ...) -> None: ...
 
 class GetCommerceShippingRatesResponse(_message.Message):
-    __slots__ = ()
+    __slots__ = ("options",)
     OPTIONS_FIELD_NUMBER: _ClassVar[int]
     options: _containers.RepeatedCompositeFieldContainer[CommerceShippingRateOption]
     def __init__(self, options: _Optional[_Iterable[_Union[CommerceShippingRateOption, _Mapping]]] = ...) -> None: ...

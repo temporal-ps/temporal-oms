@@ -4,7 +4,7 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$PROJECT_DIR"
 
-TEMPORAL_WORKER_CONTROLLER_CHART_VERSION="${TEMPORAL_WORKER_CONTROLLER_CHART_VERSION:-0.30.0}"
+TEMPORAL_WORKER_CONTROLLER_CHART_VERSION="${TEMPORAL_WORKER_CONTROLLER_CHART_VERSION:-0.35.0}"
 TEMPORAL_WORKER_CONTROLLER_NAMESPACE="temporal-worker-controller-system"
 
 echo "🔧 Setting up KinD infrastructure..."
@@ -33,7 +33,7 @@ kubectl create namespace temporal-oms-web --dry-run=client -o yaml | kubectl app
 
 echo "→ Installing cert-manager..."
 if ! kubectl get crd certificates.cert-manager.io &>/dev/null; then
-    kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.0/cert-manager.yaml >/dev/null
+    kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml >/dev/null
     until kubectl get deployment cert-manager -n cert-manager &>/dev/null; do sleep 2; done
     kubectl -n cert-manager wait --for=condition=available deployment/cert-manager --timeout=120s
     kubectl -n cert-manager wait --for=condition=available deployment/cert-manager-webhook --timeout=120s

@@ -17,7 +17,7 @@ spec:
       serviceAccountName: otel-collector
       containers:
         - name: otel-collector
-          image: otel/opentelemetry-collector-contrib:0.161.0
+          image: otel/opentelemetry-collector-contrib:0.166.0
           args: ["--config=/etc/otelcol/collector.yaml"]
           # Overlays set both values per cluster runtime.
           env:

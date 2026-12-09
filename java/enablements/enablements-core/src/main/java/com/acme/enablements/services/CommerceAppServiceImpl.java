@@ -11,6 +11,7 @@ import io.nexusrpc.handler.ServiceImpl;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.client.ActivityClient;
 import io.temporal.client.StartActivityOptions;
+import io.temporal.nexus.Nexus;
 import io.temporal.nexus.TemporalOperationHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,10 +29,11 @@ public class CommerceAppServiceImpl {
     public OperationHandler<ValidateOrderRequest, ValidateOrderResponse> validateOrder() {
 
         return TemporalOperationHandler.create(
-                (context, client, request) -> {
+                (client, request) -> {
                     logger.debug("Starting commerce app activity: {}", request.getOrder().getOrderId());
 
-                    var actId = "order-%s-%s".formatted(request.getOrder().getOrderId(), context.getRequestId());
+                    var actId = "order-%s-%s".formatted(
+                            request.getOrder().getOrderId(), Nexus.getOperationContext().getInfo().getRequestId());
                     var sao = StartActivityOptions.newBuilder()
                             .setId(actId)
                             .setTaskQueue("commerce-app")
