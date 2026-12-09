@@ -76,6 +76,35 @@ private static final long serialVersionUID = 0L;
     return cacheTtlSecs_;
   }
 
+  public static final int MAX_UPDATES_PER_RUN_FIELD_NUMBER = 2;
+  private int maxUpdatesPerRun_ = 0;
+  /**
+   * <pre>
+   * Updates one run accepts before it continues as new. Default 250, well
+   * below the server's limit of 2000 Updates per workflow execution.
+   * </pre>
+   *
+   * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+   * @return Whether the maxUpdatesPerRun field is set.
+   */
+  @java.lang.Override
+  public boolean hasMaxUpdatesPerRun() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * Updates one run accepts before it continues as new. Default 250, well
+   * below the server's limit of 2000 Updates per workflow execution.
+   * </pre>
+   *
+   * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+   * @return The maxUpdatesPerRun.
+   */
+  @java.lang.Override
+  public int getMaxUpdatesPerRun() {
+    return maxUpdatesPerRun_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -93,6 +122,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeInt64(1, cacheTtlSecs_);
     }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeInt32(2, maxUpdatesPerRun_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -100,6 +132,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(1, cacheTtlSecs_);
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(2, maxUpdatesPerRun_);
     }
     return size;
   }
@@ -130,6 +166,11 @@ private static final long serialVersionUID = 0L;
       if (getCacheTtlSecs()
           != other.getCacheTtlSecs()) return false;
     }
+    if (hasMaxUpdatesPerRun() != other.hasMaxUpdatesPerRun()) return false;
+    if (hasMaxUpdatesPerRun()) {
+      if (getMaxUpdatesPerRun()
+          != other.getMaxUpdatesPerRun()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -145,6 +186,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + CACHE_TTL_SECS_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getCacheTtlSecs());
+    }
+    if (hasMaxUpdatesPerRun()) {
+      hash = (37 * hash) + MAX_UPDATES_PER_RUN_FIELD_NUMBER;
+      hash = (53 * hash) + getMaxUpdatesPerRun();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -278,6 +323,7 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       cacheTtlSecs_ = 0L;
+      maxUpdatesPerRun_ = 0;
       return this;
     }
 
@@ -316,6 +362,10 @@ private static final long serialVersionUID = 0L;
         result.cacheTtlSecs_ = cacheTtlSecs_;
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.maxUpdatesPerRun_ = maxUpdatesPerRun_;
+        to_bitField0_ |= 0x00000002;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -333,6 +383,9 @@ private static final long serialVersionUID = 0L;
       if (other == com.acme.proto.acme.fulfillment.domain.fulfillment.v1.ShippingAgentExecutionOptions.getDefaultInstance()) return this;
       if (other.hasCacheTtlSecs()) {
         setCacheTtlSecs(other.getCacheTtlSecs());
+      }
+      if (other.hasMaxUpdatesPerRun()) {
+        setMaxUpdatesPerRun(other.getMaxUpdatesPerRun());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -363,6 +416,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 8
+            case 16: {
+              maxUpdatesPerRun_ = input.readInt32();
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 16
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -432,6 +490,66 @@ private static final long serialVersionUID = 0L;
     public Builder clearCacheTtlSecs() {
       bitField0_ = (bitField0_ & ~0x00000001);
       cacheTtlSecs_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private int maxUpdatesPerRun_ ;
+    /**
+     * <pre>
+     * Updates one run accepts before it continues as new. Default 250, well
+     * below the server's limit of 2000 Updates per workflow execution.
+     * </pre>
+     *
+     * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+     * @return Whether the maxUpdatesPerRun field is set.
+     */
+    @java.lang.Override
+    public boolean hasMaxUpdatesPerRun() {
+      return ((bitField0_ & 0x00000002) != 0);
+    }
+    /**
+     * <pre>
+     * Updates one run accepts before it continues as new. Default 250, well
+     * below the server's limit of 2000 Updates per workflow execution.
+     * </pre>
+     *
+     * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+     * @return The maxUpdatesPerRun.
+     */
+    @java.lang.Override
+    public int getMaxUpdatesPerRun() {
+      return maxUpdatesPerRun_;
+    }
+    /**
+     * <pre>
+     * Updates one run accepts before it continues as new. Default 250, well
+     * below the server's limit of 2000 Updates per workflow execution.
+     * </pre>
+     *
+     * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+     * @param value The maxUpdatesPerRun to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxUpdatesPerRun(int value) {
+
+      maxUpdatesPerRun_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Updates one run accepts before it continues as new. Default 250, well
+     * below the server's limit of 2000 Updates per workflow execution.
+     * </pre>
+     *
+     * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxUpdatesPerRun() {
+      bitField0_ = (bitField0_ & ~0x00000002);
+      maxUpdatesPerRun_ = 0;
       onChanged();
       return this;
     }

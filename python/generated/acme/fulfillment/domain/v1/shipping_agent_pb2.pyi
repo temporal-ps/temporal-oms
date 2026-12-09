@@ -98,10 +98,12 @@ class StartShippingAgentRequest(_message.Message):
     def __init__(self, execution_options: _Optional[_Union[ShippingAgentExecutionOptions, _Mapping]] = ..., customer_id: _Optional[str] = ...) -> None: ...
 
 class ShippingAgentExecutionOptions(_message.Message):
-    __slots__ = ("cache_ttl_secs",)
+    __slots__ = ("cache_ttl_secs", "max_updates_per_run")
     CACHE_TTL_SECS_FIELD_NUMBER: _ClassVar[int]
+    MAX_UPDATES_PER_RUN_FIELD_NUMBER: _ClassVar[int]
     cache_ttl_secs: int
-    def __init__(self, cache_ttl_secs: _Optional[int] = ...) -> None: ...
+    max_updates_per_run: int
+    def __init__(self, cache_ttl_secs: _Optional[int] = ..., max_updates_per_run: _Optional[int] = ...) -> None: ...
 
 class RecommendShippingOptionRequest(_message.Message):
     __slots__ = ("order_id", "customer_id", "to_address", "items", "selected_shipment")

@@ -52,6 +52,9 @@ with workflow.unsafe.imports_passed_through():
 
 _ACTIVITY_TIMEOUT = timedelta(seconds=30)
 _LLM_TIMEOUT = timedelta(seconds=120)
+# call_llm heartbeats while the request is in flight. A missed heartbeat fails
+# the attempt early, and a heartbeat delivers cancellation to the activity.
+_LLM_HEARTBEAT_TIMEOUT = timedelta(seconds=15)
 _ACTIVITY_RETRY = RetryPolicy(maximum_attempts=3)
 
 _INTEGRATIONS_ENDPOINT = settings.integrations_endpoint
@@ -89,7 +92,7 @@ _TOOLS = ToolSpecs(
         LocationEventsActivities.get_location_events,
         GetLocationEventsRequest,
         GetLocationEventsResponse,
-        task_queue="agents",
+        task_queue="fulfillment-location-events",
         start_to_close_timeout=_ACTIVITY_TIMEOUT,
         retry_policy=_ACTIVITY_RETRY,
     ),
@@ -176,6 +179,9 @@ _NAME_ALTERNATE_WAREHOUSE = "find_alternate_warehouse"
 _NEGATIVE_OUTCOMES = frozenset({"MARGIN_SPIKE", "SLA_BREACH"})
 
 _DEFAULT_CACHE_TTL_SECS = 1800
+# Updates one run accepts before continuing as new. The server rejects Updates
+# past 2000 per execution.
+_DEFAULT_MAX_UPDATES_PER_RUN = 250
 
 # Non-retryable call_llm error types surfaced to Update callers as a typed ApplicationError.
 _LLM_ERROR_TYPES = frozenset({
@@ -213,11 +219,17 @@ class ShippingAgent:
     """Long-running per-customer shipping advisor workflow.
 
     WorkflowID: customer_id
+
+    Each run continues as new after it accepts ``max_updates_per_run`` Updates or
+    the server suggests it, once in-flight Updates finish. The recommendation
+    cache does not carry over to the next run.
     """
 
     def __init__(self) -> None:
         self._cache: dict[str, ShippingOptionsResult] = {}
         self._cache_ttl_secs: int = _DEFAULT_CACHE_TTL_SECS
+        self._max_updates_per_run: int = _DEFAULT_MAX_UPDATES_PER_RUN
+        self._updates_accepted: int = 0
         # Last agent-wide LLM fault (type, message, details); cleared by the next successful call_llm.
         self._llm_fault: tuple[str, str, tuple] | None = None
         # Incremented on every recorded fault so in-flight calls can detect a new one.
@@ -225,14 +237,23 @@ class ShippingAgent:
 
     @workflow.run
     async def run(self, request: StartShippingAgentRequest) -> None:
-        if request.execution_options and request.execution_options.cache_ttl_secs:
-            self._cache_ttl_secs = request.execution_options.cache_ttl_secs
-        await workflow.wait_condition(lambda: False)
+        options = request.execution_options
+        if options and options.cache_ttl_secs:
+            self._cache_ttl_secs = options.cache_ttl_secs
+        if options and options.max_updates_per_run:
+            self._max_updates_per_run = options.max_updates_per_run
+        await workflow.wait_condition(
+            lambda: self._updates_accepted >= self._max_updates_per_run
+            or workflow.info().is_continue_as_new_suggested()
+        )
+        await workflow.wait_condition(workflow.all_handlers_finished)
+        workflow.continue_as_new(request)
 
     @workflow.update
     async def recommend_shipping_option(
         self, request: RecommendShippingOptionRequest
     ) -> RecommendShippingOptionResponse:
+        self._updates_accepted += 1
         return await self._run_react_loop(request)
 
     async def _run_react_loop(
@@ -473,10 +494,16 @@ class ShippingAgent:
         if recommendation is None:
             raise ApplicationError("LLM did not produce a recommendation", non_retryable=False)
 
+        now = workflow.now()
+        self._cache = {
+            k: v
+            for k, v in self._cache.items()
+            if (now - v.cached_at.replace(tzinfo=timezone.utc)).total_seconds() < self._cache_ttl_secs
+        }
         self._cache[key] = ShippingOptionsResult(
             recommendation=recommendation,
             options=all_options,
-            cached_at=workflow.now(),
+            cached_at=now,
         )
 
         return RecommendShippingOptionResponse(
@@ -501,6 +528,7 @@ class ShippingAgent:
             args=[messages, tools],
             result_type=LlmResponse,
             start_to_close_timeout=_LLM_TIMEOUT,
+            heartbeat_timeout=_LLM_HEARTBEAT_TIMEOUT,
             retry_policy=_ACTIVITY_RETRY,
         )
         await workflow.wait_condition(

@@ -1,1 +1,2 @@
 com.acme.oms.observability.OmsObservabilityAutoConfiguration
+com.acme.oms.workers.WorkerGracefulShutdownAutoConfiguration

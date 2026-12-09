@@ -7,11 +7,6 @@ spring.temporal:
   namespaces:
     - namespace: apps
       alias: apps
-      nexus-service-clients:
-        - endpoint: oms-apps-v1
-          service: com.acme.oms.services.AppsService
-        - endpoint: oms-support-v1
-          service: com.acme.oms.services.SupportService
   workers:
     - task-queue: apps
       workflow-classes:
@@ -20,16 +15,26 @@ spring.temporal:
         - options-activities
       nexus-service-beans:
         - apps-service
-      workflow-task-pollers-configuration:
-        poller-behavior-autoscaling:
-          min-concurrent-task-pollers: 2 # preserve default
-          max-concurrent-task-pollers: 10
-      activity-task-pollers-configuration:
-        poller-behavior-autoscaling:
-          enabled: true
-      nexus-task-pollers-configuration:
-        poller-behavior-autoscaling:
-          enabled: true
+      # Poller bounds follow specs/poller-autoscaling/spec.md.
+      capacity:
+        max-concurrent-workflow-task-executors: 200
+        max-concurrent-activity-executors: 200
+        max-concurrent-nexus-task-executors: 200
+        workflow-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 25
+        activity-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 50
+        nexus-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 50
       deployment-properties:
         use-versioning: true
         default-versioning-behavior: PINNED

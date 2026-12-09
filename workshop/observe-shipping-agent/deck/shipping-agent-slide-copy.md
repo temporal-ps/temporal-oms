@@ -156,7 +156,7 @@
 **Tool choices:**
 
 - `get_carrier_rates` is an Activity on the `fulfillment-shipping` task queue.
-- `get_location_events` is an Activity on the `agents` task queue.
+- `get_location_events` is a sync Activity on the `fulfillment-location-events` task queue. Its dependency has only a blocking client, so the worker runs one Activity per thread with slots equal to threads.
 - `find_alternate_warehouse` is a Nexus operation to the integrations endpoint.
 - `finalize_recommendation` is internal to the workflow, not an external integration.
 

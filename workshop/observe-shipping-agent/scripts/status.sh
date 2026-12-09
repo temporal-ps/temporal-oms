@@ -68,7 +68,7 @@ echo ""
 if service_is_running "python-fulfillment-worker" \
   && [[ -f "$LOG_DIR/python-fulfillment-worker.log" ]] \
   && grep -q "All workers polling" "$LOG_DIR/python-fulfillment-worker.log"; then
-  echo "Python fulfillment worker: agents and fulfillment-shipping are polling"
+  echo "Python fulfillment worker: agents, fulfillment-shipping, and fulfillment-location-events are polling"
 else
   echo "Python fulfillment worker: polling confirmation not found in $LOG_DIR/python-fulfillment-worker.log"
 fi

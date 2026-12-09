@@ -335,7 +335,7 @@
 **Tool mapping:**
 
 - `get_carrier_rates`: Activity on `fulfillment-shipping`.
-- `get_location_events`: Activity on `agents`.
+- `get_location_events`: sync Activity on `fulfillment-location-events`.
 - `find_alternate_warehouse`: Nexus operation to integrations.
 - `finalize_recommendation`: internal workflow tool.
 

@@ -344,6 +344,11 @@ def _make_workers(
             task_queue="agents",
             activities=common_activities,
         ),
+        Worker(
+            client,
+            task_queue="fulfillment-location-events",
+            activities=common_activities,
+        ),
     ]
 
 
@@ -363,7 +368,7 @@ async def test_cache_hit_skips_llm() -> None:
 
     async with _test_env() as env:
         workers = _make_workers(env.client, counting_call_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client)
 
             req = _base_request()
@@ -414,6 +419,7 @@ async def test_lookup_always_called() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request()
@@ -463,6 +469,7 @@ async def test_cart_path_calls_lookup() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             # Cart path: no from_address
@@ -524,6 +531,7 @@ async def test_sequential_tool_dispatch() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request()
@@ -583,6 +591,7 @@ async def test_concurrent_activity_dispatch() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request()
@@ -600,7 +609,7 @@ async def test_proceed_outcome() -> None:
 
     async with _test_env() as env:
         workers = _make_workers(env.client, proceed_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client)
             req = _base_request()
             resp = await handle.execute_update(ShippingAgent.recommend_shipping_option, req)
@@ -626,7 +635,7 @@ async def test_margin_spike_outcome() -> None:
 
     async with _test_env() as env:
         workers = _make_workers(env.client, margin_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client)
             req = _base_request(selected_paid_price=Money(currency="USD", units=1))
             resp = await handle.execute_update(ShippingAgent.recommend_shipping_option, req)
@@ -653,7 +662,7 @@ async def test_sla_breach_outcome() -> None:
 
     async with _test_env() as env:
         workers = _make_workers(env.client, sla_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client)
             req = _base_request(selected_delivery_days=2)
             resp = await handle.execute_update(ShippingAgent.recommend_shipping_option, req)
@@ -752,6 +761,7 @@ async def test_options_accumulate_across_primary_and_alternate_rate_calls() -> N
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request(selected_delivery_days=0)
@@ -811,6 +821,7 @@ async def test_margin_spike_enforces_alternate_warehouse() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request(selected_paid_price=Money(currency="USD", units=1))
@@ -868,6 +879,7 @@ async def test_sla_breach_enforces_alternate_warehouse() -> None:
                    workflow_failure_exception_types=[Exception]),
             Worker(env.client, task_queue="fulfillment-shipping", activities=common),
             Worker(env.client, task_queue="agents", activities=common),
+            Worker(env.client, task_queue="fulfillment-location-events", activities=common),
         ):
             handle = await _start_agent(env.client)
             req = _base_request(selected_delivery_days=2)
@@ -897,7 +909,7 @@ async def test_ttl_expiry_triggers_refetch() -> None:
 
     async with _test_env() as env:
         workers = _make_workers(env.client, counting_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await env.client.start_workflow(
                 ShippingAgent.run,
                 short_ttl_start,
@@ -958,7 +970,7 @@ async def test_unauthorized_fails_waiting_updates_and_agent_keeps_running() -> N
 
     async with _dev_env() as env:
         workers = _make_workers(env.client, faulting_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client, wf_id=f"{_CUSTOMER_ID}-unauthorized")
 
             first = asyncio.create_task(
@@ -1078,7 +1090,7 @@ async def test_retryable_llm_failure_is_not_converted() -> None:
 
     async with _dev_env() as env:
         workers = _make_workers(env.client, overloaded_llm)
-        async with workers[0], workers[1], workers[2]:
+        async with workers[0], workers[1], workers[2], workers[3]:
             handle = await _start_agent(env.client, wf_id=f"{_CUSTOMER_ID}-overloaded")
             with pytest.raises(WorkflowUpdateFailedError) as exc_info:
                 await handle.execute_update(
@@ -1087,3 +1099,57 @@ async def test_retryable_llm_failure_is_not_converted() -> None:
             assert isinstance(exc_info.value.cause, ActivityError)
             desc = await handle.describe()
             assert desc.status == WorkflowExecutionStatus.RUNNING
+
+
+@pytest.mark.asyncio
+async def test_continues_as_new_after_max_updates_per_run() -> None:
+    """A run continues as new after max_updates_per_run Updates; the next run starts with an empty cache."""
+    llm_call_count = 0
+
+    @activity.defn(name="call_llm")
+    async def counting_call_llm(messages: list, tools: list) -> LlmResponse:
+        nonlocal llm_call_count
+        llm_call_count += 1
+        return _finalize_response(_PROCEED_INPUT)
+
+    wf_id = f"{_CUSTOMER_ID}-can"
+    async with _dev_env() as env:
+        workers = _make_workers(env.client, counting_call_llm)
+        async with workers[0], workers[1], workers[2], workers[3]:
+            first_run = await env.client.start_workflow(
+                ShippingAgent.run,
+                StartShippingAgentRequest(
+                    customer_id=_CUSTOMER_ID,
+                    execution_options=ShippingAgentExecutionOptions(
+                        cache_ttl_secs=1800, max_updates_per_run=2
+                    ),
+                ),
+                id=wf_id,
+                task_queue=_WF_TASK_QUEUE,
+                retry_policy=_WF_RETRY,
+            )
+            req = _base_request()
+            assert (await first_run.execute_update(ShippingAgent.recommend_shipping_option, req)).cache_hit is False
+            assert (await first_run.execute_update(ShippingAgent.recommend_shipping_option, req)).cache_hit is True
+
+            pinned_first_run = env.client.get_workflow_handle(
+                wf_id, run_id=first_run.first_execution_run_id
+            )
+            for _ in range(50):
+                if (await pinned_first_run.describe()).status == WorkflowExecutionStatus.CONTINUED_AS_NEW:
+                    break
+                await asyncio.sleep(0.1)
+            assert (await pinned_first_run.describe()).status == WorkflowExecutionStatus.CONTINUED_AS_NEW
+
+            latest = env.client.get_workflow_handle(wf_id)
+            resp = await latest.execute_update(ShippingAgent.recommend_shipping_option, req)
+            assert resp.cache_hit is False
+            assert llm_call_count == 2
+            desc = await latest.describe()
+            assert desc.status == WorkflowExecutionStatus.RUNNING
+            assert desc.run_id != first_run.first_execution_run_id
+
+            history = await pinned_first_run.fetch_history()
+        await Replayer(
+            workflows=[ShippingAgent], data_converter=proto_pydantic_data_converter
+        ).replay_workflow(history)

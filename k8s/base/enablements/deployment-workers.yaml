@@ -24,6 +24,9 @@ spec:
         oms.acme.com/service: enablements-workers
     spec:
       serviceAccountName: enablements-workers
+      # Worker drain (WORKER_SHUTDOWN_DRAIN_SECONDS) plus 15s for process exit.
+      # Change both together; see docs/DEPLOYMENT.md "Graceful worker shutdown".
+      terminationGracePeriodSeconds: 45
       containers:
       - name: worker
         image: temporal-oms/enablements-workers:latest
@@ -35,6 +38,8 @@ spec:
         env:
         - name: SPRING_PROFILES_ACTIVE
           value: k8s
+        - name: WORKER_SHUTDOWN_DRAIN_SECONDS
+          value: "30"
         - name: JAVA_OPTS
           value: "-Dgrpc.netty.keepaliveTime=30 -Dgrpc.netty.keepaliveTimeout=5 -Dgrpc.netty.keepaliveWithoutCalls=true"
         - name: ENABLEMENTS_DEPLOYMENT_MANIFEST_TEMPLATE

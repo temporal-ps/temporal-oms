@@ -121,7 +121,7 @@ The Shipping Agent (`ShippingAgent` workflow) lives inside the **fulfillment** D
 | Tool | Activity | Endpoint |
 |---|---|---|
 | `get_carrier_rates` | `ShippingActivities.get_carrier_rates` (`fulfillment-shipping` task queue) | `GET /api/v1/integrations/shipping/rates` |
-| `get_location_events` | `ShippingActivities.get_location_events` | `GET /api/v1/integrations/location-events` |
+| `get_location_events` | `LocationEventsActivities.get_location_events` (`fulfillment-location-events` task queue) | `GET /api/v1/integrations/location-events` |
 | `lookup_inventory_location` | `ShippingActivities.lookup_inventory_location` | `GET /api/v1/integrations/inventory/lookup-address` |
 | `find_alternate_warehouse` | `ShippingActivities.find_alternate_warehouse` | `GET /api/v1/integrations/inventory/alternate-warehouse` |
 

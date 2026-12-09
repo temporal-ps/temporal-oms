@@ -5,6 +5,7 @@ spring.temporal:
       target: ${TEMPORAL_PROCESSING_ADDRESS:localhost:7233}
       api-key: ${TEMPORAL_PROCESSING_API_KEY:}
     namespace: ${TEMPORAL_PROCESSING_NAMESPACE:processing}
+    # Poller bounds follow specs/poller-autoscaling/spec.md.
     workers:
       - task-queue: processing
         workflow-classes:
@@ -15,16 +16,25 @@ spring.temporal:
           - fulfillment-activities
         nexus-service-beans:
           - processing-service
-        deployment-properties:
-          use-versioning: true
-          default-versioning-behavior: PINNED
-          deployment-name: ${TEMPORAL_DEPLOYMENT_NAME:processing}
-          build-id: ${TEMPORAL_WORKER_BUILD_ID:local}
-      - task-queue: commerce-app
-        activity-beans:
-          - commerce-app-activities
-        rate-limits:
-          max-task-queue-activities-per-second: 150
+        capacity:
+          max-concurrent-workflow-task-executors: 200
+          max-concurrent-activity-executors: 200
+          max-concurrent-nexus-task-executors: 200
+          workflow-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 25
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
+          nexus-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
         deployment-properties:
           use-versioning: true
           default-versioning-behavior: PINNED
@@ -35,6 +45,19 @@ spring.temporal:
           - com.acme.processing.workflows.SupportTeamImpl
         activity-beans:
           - support-activities
+        capacity:
+          max-concurrent-workflow-task-executors: 200
+          max-concurrent-activity-executors: 200
+          workflow-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 25
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
         deployment-properties:
           use-versioning: true
           default-versioning-behavior: PINNED

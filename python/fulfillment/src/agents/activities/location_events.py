@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import asyncio
-
 from temporalio import activity
 
 from acme.fulfillment.domain.v1.shipping_agent_p2p import (
@@ -17,12 +15,17 @@ from src.services.enablements_integrations import (
 
 
 class LocationEventsActivities:
+    """Sync activities that call the blocking location-events client.
+
+    Registered on the ``fulfillment-location-events`` worker, which runs each
+    activity on its own executor thread.
+    """
 
     def __init__(self, client: EnablementsIntegrationsClient | None = None) -> None:
         self._client = client or EnablementsIntegrationsClient()
 
     @activity.defn
-    async def get_location_events(
+    def get_location_events(
         self,
         request: GetLocationEventsRequest,
     ) -> GetLocationEventsResponse:
@@ -32,6 +35,6 @@ class LocationEventsActivities:
             request.coordinate.longitude,
         )
         try:
-            return await asyncio.to_thread(self._client.get_location_events, request)
+            return self._client.get_location_events(request)
         except EnablementsIntegrationError as e:
             raise ApplicationError(str(e), type=e.code, non_retryable=e.status < 500) from e

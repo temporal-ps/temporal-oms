@@ -27,6 +27,9 @@ spec:
         prometheus.io/path: /actuator/prometheus
         oms.acme.com/service: fulfillment-workers
     spec:
+      # Worker drain (WORKER_SHUTDOWN_DRAIN_SECONDS) plus 15s for process exit.
+      # Change both together; see docs/DEPLOYMENT.md "Graceful worker shutdown".
+      terminationGracePeriodSeconds: 45
       containers:
       - name: worker
         image: temporal-oms/fulfillment-workers:latest
@@ -38,6 +41,8 @@ spec:
         env:
         - name: SPRING_PROFILES_ACTIVE
           value: k8s,unversioned
+        - name: WORKER_SHUTDOWN_DRAIN_SECONDS
+          value: "30"
         - name: JAVA_OPTS
           value: "-Dgrpc.netty.keepaliveTime=30 -Dgrpc.netty.keepaliveTimeout=5 -Dgrpc.netty.keepaliveWithoutCalls=true"
         envFrom:

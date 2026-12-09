@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import anthropic
 from temporalio import activity
 
@@ -206,6 +208,7 @@ class LlmActivities:
         message_params = [_to_message_param(m) for m in messages]
         tool_params = [_to_tool_param(t) for t in tools]
 
+        heartbeats = asyncio.create_task(_heartbeat_until_cancelled())
         try:
             resp = await self._client.messages.create(
                 model=_MODEL,
@@ -222,4 +225,20 @@ class LlmActivities:
                 request_id=err.request_id,
             )
             raise
+        finally:
+            heartbeats.cancel()
         return _to_llm_response(resp)
+
+
+async def _heartbeat_until_cancelled() -> None:
+    """Heartbeat at a third of the activity's heartbeat timeout until cancelled.
+
+    Does nothing when the activity has no heartbeat timeout.
+    """
+    timeout = activity.info().heartbeat_timeout
+    if not timeout:
+        return
+    interval = timeout.total_seconds() / 3
+    while True:
+        activity.heartbeat()
+        await asyncio.sleep(interval)
