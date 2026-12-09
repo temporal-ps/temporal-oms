@@ -85,6 +85,107 @@ annotations:
 `targets` and `parity` query the stack's Prometheus at `$OBS_PROMETHEUS_URL`
 (default `http://localhost:9090`).
 
+## Worker pollers and slots
+
+Every worker declares bounded poller autoscaling and fixed slot counts. The
+policy and the values are in
+[specs/poller-autoscaling/spec.md](../specs/poller-autoscaling/spec.md). This
+section shows how to confirm the settings took effect and how to read them under
+load.
+
+### Metrics
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `temporal_num_pollers` | `task_queue`, `poller_type` | Poll requests currently in flight |
+| `temporal_worker_task_slots_used` | `task_queue`, `worker_type` | Slots running a task |
+| `temporal_worker_task_slots_available` | `task_queue`, `worker_type` | Slot maximum minus slots running a task |
+| Java: `temporal_workflow_task_schedule_to_start_latency_seconds`; Python: `temporal_workflow_task_schedule_to_start_latency` (milliseconds) | `task_queue` | Time a workflow task waited before a poll picked it up |
+
+`poller_type` values:
+
+| Poll type | Java | Python |
+|---|---|---|
+| Workflow, normal queue | `workflow_task` | `workflow_task` |
+| Workflow, sticky queue | `workflow_sticky_task` | `sticky_workflow_task` |
+| Activity | `activity_task` | `activity_task` |
+| Nexus | `nexus_task` | `nexus_task` |
+
+Each in-flight poll reserves a slot before the poll is issued. Neither slot
+gauge counts those reservations: `slots_available` drops only when a task starts
+running. Slots held by polling equal the matching `temporal_num_pollers` series,
+and workflow polling is the sum of the normal and sticky series.
+
+### Confirm the settings took effect
+
+With no traffic, `temporal_num_pollers` equals the declared `initial` for each
+poll type: 5, or 2 for `fulfillment-shipping`. Workflow tasks show 5 on the
+normal queue and 5 on the sticky queue. Under load the count rises toward the
+declared maximum and returns to the minimum when idle.
+
+```promql
+sum by (service, task_queue, poller_type) (temporal_num_pollers)
+```
+
+`slots_used + slots_available` equals the declared slot count (200 for Java
+workers, 100 for the Python `agents` worker, 10 for `fulfillment-shipping`):
+
+```promql
+sum by (service, task_queue, worker_type) (
+  temporal_worker_task_slots_used + temporal_worker_task_slots_available
+)
+```
+
+A value that does not match the declared settings means the worker is not using
+the configuration you expect. In Java, check that the poller settings sit under
+the worker's `capacity:` block; Spring ignores misplaced keys without an error.
+
+### Share of slots held by polling
+
+The policy keeps each share at or below 0.25.
+
+```promql
+# Workflow
+sum by (service, worker_instance, task_queue) (
+  temporal_num_pollers{poller_type=~"workflow_task|workflow_sticky_task|sticky_workflow_task"}
+)
+/
+sum by (service, worker_instance, task_queue) (
+  temporal_worker_task_slots_used{worker_type="WorkflowWorker"}
+  + temporal_worker_task_slots_available{worker_type="WorkflowWorker"}
+)
+
+# Activity (for Nexus use poller_type="nexus_task" and worker_type="NexusWorker")
+sum by (service, worker_instance, task_queue) (temporal_num_pollers{poller_type="activity_task"})
+/
+sum by (service, worker_instance, task_queue) (
+  temporal_worker_task_slots_used{worker_type="ActivityWorker"}
+  + temporal_worker_task_slots_available{worker_type="ActivityWorker"}
+)
+```
+
+### Sticky queue latency (Java)
+
+Java reports sticky workflow tasks under `task_queue="<queue>:sticky"`. A rising
+sticky p95 next to a low sticky poller count means sticky polls are not getting
+slots. Python does not separate sticky from normal in this metric.
+
+```promql
+histogram_quantile(0.95, sum by (le, service, task_queue) (
+  rate(temporal_workflow_task_schedule_to_start_latency_seconds_bucket{task_queue=~".*:sticky"}[5m])
+))
+```
+
+### Reading the combinations
+
+| Pattern | Likely cause |
+|---|---|
+| Pollers at maximum, backlog growing, `slots_available` near 0 | Execution-bound. More pollers will not help; add workers or slots. |
+| Pollers at maximum, backlog growing, `slots_available` high | Poll-bound. Raising the maximum is justified if the polling share stays within policy. |
+| Pollers flat below maximum, backlog present | The SDK withholds scale-up when ingestion is not growing, which usually means execution-bound; or the server is holding the target because a task queue rate limit is active. |
+| Pollers dropping with no change in load (Java, Go) | Poll errors such as `CANCELLED` or `DEADLINE_EXCEEDED` each lower the target by one. Check for proxy or load balancer timeouts on long polls. |
+| Pollers stay at `initial` under a sustained backlog | Autoscaling is not active, or the server does not send scaling decisions. |
+
 ## Settings
 
 | Setting | Where | Default |

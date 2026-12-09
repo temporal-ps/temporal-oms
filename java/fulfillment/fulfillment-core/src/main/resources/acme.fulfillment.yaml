@@ -4,6 +4,7 @@ spring.temporal:
   connection:
     target: ${TEMPORAL_FULFILLMENT_ADDRESS:localhost:7233}
     api-key: ${TEMPORAL_FULFILLMENT_API_KEY:}
+  # Poller bounds follow specs/poller-autoscaling/spec.md.
   workers:
     - task-queue: fulfillment
       workflow-classes:
@@ -12,6 +13,25 @@ spring.temporal:
         - fulfillmentOptionsLoaderActivities
       nexus-service-beans:
         - fulfillment-service
+      capacity:
+        max-concurrent-workflow-task-executors: 200
+        max-concurrent-activity-executors: 200
+        max-concurrent-nexus-task-executors: 200
+        workflow-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 25
+        activity-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 50
+        nexus-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 50
       deployment-properties:
         use-versioning: true
         default-versioning-behavior: PINNED
@@ -22,3 +42,10 @@ spring.temporal:
         - carriersActivities
       rate-limits:
         max-task-queue-activities-per-second: 2
+      capacity:
+        max-concurrent-activity-executors: 200
+        activity-task-pollers-configuration:
+          poller-behavior-autoscaling:
+            min-concurrent-task-pollers: 5
+            initial-concurrent-task-pollers: 5
+            max-concurrent-task-pollers: 50

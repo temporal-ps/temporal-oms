@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from temporalio.client import Client
-from temporalio.worker import Worker
+from temporalio.worker import PollerBehaviorAutoscaling, Worker
 
 from src import telemetry
 from src.config import settings
@@ -40,4 +40,11 @@ async def build_fulfillment_worker() -> Worker:
             location_activities.get_location_events,
         ],
         nexus_service_handlers=[ShippingAgentImpl()],
+        # Poller bounds follow specs/poller-autoscaling/spec.md.
+        max_concurrent_workflow_tasks=100,
+        max_concurrent_activities=100,
+        max_concurrent_nexus_tasks=100,
+        workflow_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=12),
+        activity_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=25),
+        nexus_task_poller_behavior=PollerBehaviorAutoscaling(minimum=5, initial=5, maximum=25),
     )

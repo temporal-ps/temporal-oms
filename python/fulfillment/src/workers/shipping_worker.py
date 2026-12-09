@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from temporalio.client import Client
 from src.converter import proto_pydantic_data_converter
-from temporalio.worker import Worker
+from temporalio.worker import PollerBehaviorAutoscaling, Worker
 
 from src import telemetry
 from src.config import settings
@@ -26,6 +26,7 @@ async def build_shipping_worker() -> Worker:
     )
     _log.info("[%s] connected — activities: verify_address, get_carrier_rates (enablements-api)", _TASK_QUEUE)
     shipping_activities = ShippingActivities()
+    activity_slots = 10
     return Worker(
         client,
         task_queue=_TASK_QUEUE,
@@ -33,6 +34,11 @@ async def build_shipping_worker() -> Worker:
             shipping_activities.verify_address,
             shipping_activities.get_carrier_rates,
         ],
-        activity_executor=ThreadPoolExecutor(max_workers=10),
+        # Sync activities run one per thread, so slots match the executor size.
+        activity_executor=ThreadPoolExecutor(max_workers=activity_slots),
+        max_concurrent_activities=activity_slots,
         max_task_queue_activities_per_second=3.0,
+        # Poller bounds follow specs/poller-autoscaling/spec.md: maximum is
+        # slots / 4 and the floor of 5 is clamped to that maximum.
+        activity_task_poller_behavior=PollerBehaviorAutoscaling(minimum=2, initial=2, maximum=2),
     )

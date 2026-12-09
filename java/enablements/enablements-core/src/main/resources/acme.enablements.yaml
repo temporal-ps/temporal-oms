@@ -64,6 +64,7 @@ spring.temporal:
       target: ${TEMPORAL_ENABLEMENTS_ADDRESS:localhost:7233}
       api-key: ${TEMPORAL_ENABLEMENTS_API_KEY:}
     namespace: ${TEMPORAL_ENABLEMENTS_NAMESPACE:default}
+    # Poller bounds follow specs/poller-autoscaling/spec.md.
     workers:
       - task-queue: enablements
         workflow-classes:
@@ -72,11 +73,31 @@ spring.temporal:
         activity-beans:
           - order-activities
           - deployment-activities
+        capacity:
+          max-concurrent-workflow-task-executors: 200
+          max-concurrent-activity-executors: 200
+          workflow-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 25
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
       - task-queue: integrations
         nexus-service-beans:
           - commerce-app-service
           - pims-service
           - inventory-service
+        capacity:
+          max-concurrent-nexus-task-executors: 200
+          nexus-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
       - task-queue: commerce
         workflow-classes:
           - com.acme.enablements.commerce.workflows.CommerceOrderImpl
@@ -88,14 +109,47 @@ spring.temporal:
           - webhook-publisher-activities
           - pending-publish-registry-activities
           - commerce-inventory-activities
+        capacity:
+          max-concurrent-workflow-task-executors: 200
+          max-concurrent-activity-executors: 200
+          workflow-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 25
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
       - task-queue: payments
         workflow-classes:
           - com.acme.enablements.payments.workflows.PaymentChargeImpl
         activity-beans:
           - webhook-publisher-activities
           - pending-publish-registry-activities
+        capacity:
+          max-concurrent-workflow-task-executors: 200
+          max-concurrent-activity-executors: 200
+          workflow-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 25
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50
       - task-queue: commerce-app
         activity-beans:
           - commerce-app-activities
         rate-limits:
           max-task-queue-activities-per-second: 150
+        capacity:
+          max-concurrent-activity-executors: 200
+          activity-task-pollers-configuration:
+            poller-behavior-autoscaling:
+              min-concurrent-task-pollers: 5
+              initial-concurrent-task-pollers: 5
+              max-concurrent-task-pollers: 50

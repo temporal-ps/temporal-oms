@@ -137,6 +137,13 @@ Provide feedback in PROGRESS.md → Feedback Items section.
 - **Spec:** `specs/observability/`
 - **Next:** Tech lead review
 
+### Poller Autoscaling
+- **Status:** Policy, worker configs, guardrail tests, and observability complete; teaching material deferred
+- **Goal:** Every worker declares bounded poller autoscaling: poller maximum set from slots so polling holds at most 25% of slots (workflow uses slots / 8 for its two sticky and normal pools), floor of 5 clamped by that maximum, pinning reserved for measurement
+- **Owner:** Temporal FDE Team
+- **Spec:** `specs/poller-autoscaling/`
+- **Next:** Confirm declared pollers in k3d metrics; resolve open questions in PROGRESS.md
+
 ### OMS Evolution
 - **Status:** Draft - Ready for Review
 - **Goal:** Represent every `apps.Order`/`processing.Order`/fulfillment version as real, coexisting code (package-per-version), and define OMS version as a named pin of one apps version + one processing version + one fulfillment version, so workshops/demos can run any point in the OMS's evolution
