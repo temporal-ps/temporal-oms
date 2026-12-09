@@ -90,6 +90,9 @@ class ShippingRecommendation(BaseModel):
 
 class ShippingAgentExecutionOptions(BaseModel):
     cache_ttl_secs: typing.Optional[int] = Field(default=0)
+# Updates one run accepts before it continues as new. Default 250, well
+# below the server's limit of 2000 Updates per workflow execution.
+    max_updates_per_run: typing.Optional[int] = Field(default=0)
 
 class StartShippingAgentRequest(BaseModel):
     """

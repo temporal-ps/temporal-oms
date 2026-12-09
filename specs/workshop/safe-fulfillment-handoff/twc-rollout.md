@@ -42,7 +42,7 @@ The current application topology includes:
 - `fulfillment-workers`
 - `enablements-api`
 - `enablements-workers`
-- Python fulfillment workers for `agents` and `fulfillment-shipping`
+- Python fulfillment workers for `agents`, `fulfillment-shipping`, and `fulfillment-location-events`
 
 This demo should depend on the updated Kubernetes/KinD manifests once that work lands. Until then,
 the demo remains a planning spec, not final executable material.

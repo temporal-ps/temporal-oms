@@ -18,7 +18,7 @@ Temporal namespaces and task queues are configured by `scripts/setup-temporal-na
 - `apps`: `apps`
 - `processing`: `processing`, `support`
 - `default`: `enablements`, `integrations`, `commerce`, `payments`, `commerce-app`
-- `fulfillment`: `fulfillment`, `fulfillment-carriers`, `agents`, `fulfillment-shipping`
+- `fulfillment`: `fulfillment`, `fulfillment-carriers`, `agents`, `fulfillment-shipping`, `fulfillment-location-events`
 
 The setup script also registers Nexus endpoints:
 

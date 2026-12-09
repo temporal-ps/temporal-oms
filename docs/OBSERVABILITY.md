@@ -119,7 +119,8 @@ and workflow polling is the sum of the normal and sticky series.
 ### Confirm the settings took effect
 
 With no traffic, `temporal_num_pollers` equals the declared `initial` for each
-poll type: 5, or 2 for `fulfillment-shipping`. Workflow tasks show 5 on the
+poll type: 5, or 2 for `fulfillment-shipping` and `fulfillment-location-events`.
+Workflow tasks show 5 on the
 normal queue and 5 on the sticky queue. Under load the count rises toward the
 declared maximum and returns to the minimum when idle.
 
@@ -128,7 +129,8 @@ sum by (service, task_queue, poller_type) (temporal_num_pollers)
 ```
 
 `slots_used + slots_available` equals the declared slot count (200 for Java
-workers, 100 for the Python `agents` worker, 10 for `fulfillment-shipping`):
+workers, 100 for the Python `agents` worker, 10 for `fulfillment-shipping` and
+`fulfillment-location-events`, each matching its executor threads):
 
 ```promql
 sum by (service, task_queue, worker_type) (

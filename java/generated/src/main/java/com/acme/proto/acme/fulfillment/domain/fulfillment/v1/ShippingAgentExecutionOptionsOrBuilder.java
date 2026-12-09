@@ -28,4 +28,25 @@ public interface ShippingAgentExecutionOptionsOrBuilder extends
    * @return The cacheTtlSecs.
    */
   long getCacheTtlSecs();
+
+  /**
+   * <pre>
+   * Updates one run accepts before it continues as new. Default 250, well
+   * below the server's limit of 2000 Updates per workflow execution.
+   * </pre>
+   *
+   * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+   * @return Whether the maxUpdatesPerRun field is set.
+   */
+  boolean hasMaxUpdatesPerRun();
+  /**
+   * <pre>
+   * Updates one run accepts before it continues as new. Default 250, well
+   * below the server's limit of 2000 Updates per workflow execution.
+   * </pre>
+   *
+   * <code>optional int32 max_updates_per_run = 2 [json_name = "maxUpdatesPerRun"];</code>
+   * @return The maxUpdatesPerRun.
+   */
+  int getMaxUpdatesPerRun();
 }

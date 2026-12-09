@@ -47,7 +47,7 @@ The visible reliability harness includes:
 - `build_system_prompt` as a LocalActivity, so prompt text is captured in history for replay
 - `call_llm` as an Activity, so vendor calls are retried and audited outside deterministic workflow code
 - `get_carrier_rates` on the `fulfillment-shipping` task queue, backed by `enablements-api`
-- `get_location_events` on the `agents` task queue, backed by `enablements-api`
+- `get_location_events` as a sync Activity on the `fulfillment-location-events` task queue, backed by `enablements-api`
 - `find_alternate_warehouse` through the integrations Nexus endpoint before negative outcomes
 - internal `finalize_recommendation` tool handling, so structured output is not parsed from prose
 - workflow-layer process contract that appends a `REJECTED` tool result when the LLM tries to

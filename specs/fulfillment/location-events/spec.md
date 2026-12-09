@@ -79,7 +79,10 @@ what weather or events happen to be occurring on the day.
 - Activity at `python/fulfillment/src/agents/activities/location_events.py` calls
   `enablements-api` through the Python HTTP client
 - `enablements-api` implements the first-pass endpoint with empty events and `RISK_LEVEL_NONE`
-- Activity is registered on the `agents` worker and `ShippingAgent` calls it via tool dispatch
+- Activity is a sync activity registered on the `fulfillment-location-events` worker, and
+  `ShippingAgent` calls it via tool dispatch. The HTTP client is blocking, so the worker runs one
+  activity per executor thread with activity slots equal to threads (10 each) and claims only
+  tasks it can start at once.
 
 ### Pain Points / Gaps
 

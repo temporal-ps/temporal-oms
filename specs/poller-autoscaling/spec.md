@@ -138,6 +138,13 @@ Slot defaults stay at the SDK values (Java 200, Python 100) unless the worker
 has a reason to differ. The value is declared anyway so the ratio is visible
 and testable.
 
+A Python worker that runs sync activities sets activity slots equal to its
+`activity_executor` threads. Each sync activity runs on its own thread, so equal
+counts mean the worker claims only tasks it can start at once. A blocking
+dependency gets its own sync worker and task queue for this reason:
+`fulfillment-shipping` and `fulfillment-location-events` each run 10 slots on
+10 threads.
+
 Resulting values:
 
 | SDK | Slots | Workflow max | Activity / Nexus max | min = initial |
@@ -145,6 +152,7 @@ Resulting values:
 | Java | 200 | 25 | 50 | 5 |
 | Python | 100 | 12 | 25 | 5 |
 | Python `fulfillment-shipping` | 10 | n/a | 2 | 2 |
+| Python `fulfillment-location-events` | 10 | n/a | 2 | 2 |
 
 ### When to change the bounds
 
@@ -238,10 +246,11 @@ Worker(
   bounds. `workflow-classes` keys are removed before binding because `oms`
   cannot load the workflow classes; their presence marks a worker as polling
   workflow tasks.
-- `python/fulfillment/tests/test_worker_capacity_policy.py` builds both Python
-  workers against a local dev server and applies the same rules to
+- `python/fulfillment/tests/test_worker_capacity_policy.py` builds every Python
+  worker against a local dev server and applies the same rules to
   `Worker.config()`, plus a check that no legacy `max_concurrent_*_polls`
-  setting overrides the behavior.
+  setting overrides the behavior and that a worker with an activity executor has
+  activity slots equal to its threads.
 - Both tests include fixtures that show each rule failing.
 - The unbound `spring.temporal.namespaces[0].nexus-service-clients` key was
   removed from `acme.apps.yaml`; apps-api reads Nexus endpoints from

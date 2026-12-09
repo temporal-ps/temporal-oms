@@ -3,11 +3,14 @@
 For each poll type a worker uses, the worker must declare its slot count and
 PollerBehaviorAutoscaling, and the maximum must not exceed slots / 4 (activity,
 Nexus) or slots / 8 (workflow, which runs separate sticky and normal pools).
+A worker with an activity executor must have activity slots equal to its
+executor threads.
 """
 
 from __future__ import annotations
 
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -18,6 +21,7 @@ from temporalio.worker import PollerBehaviorAutoscaling, PollerBehaviorSimpleMax
 
 from src.converter import proto_pydantic_data_converter
 from src.workers.fulfillment_worker import build_fulfillment_worker
+from src.workers.location_events_worker import build_location_events_worker
 from src.workers.shipping_worker import build_shipping_worker
 
 # (poll type, config key that enables it, slot key, behavior key, legacy poller key, divisor)
@@ -50,13 +54,17 @@ def violations(name: str, cfg: dict[str, Any]) -> list[str]:
             found.append(
                 f"{name}: {poll_type} maximum {behavior.maximum} > slots / {divisor} ({slots // divisor})"
             )
+    threads = getattr(cfg.get("activity_executor"), "_max_workers", None)
+    activity_slots = cfg.get("max_concurrent_activities")
+    if threads is not None and activity_slots is not None and activity_slots != threads:
+        found.append(f"{name}: activity slots {activity_slots} != executor threads {threads}")
     return found
 
 
 @pytest.mark.parametrize(
     "build",
-    [build_fulfillment_worker, build_shipping_worker],
-    ids=["agents", "fulfillment-shipping"],
+    [build_fulfillment_worker, build_shipping_worker, build_location_events_worker],
+    ids=["agents", "fulfillment-shipping", "fulfillment-location-events"],
 )
 async def test_worker_follows_poller_policy(
     build: Callable[[], Awaitable[Worker]], monkeypatch: pytest.MonkeyPatch
@@ -109,6 +117,11 @@ def test_flags_undeclared_slots_and_default_behavior() -> None:
 def test_flags_simple_maximum() -> None:
     cfg = {**_COMPLIANT, "activity_task_poller_behavior": PollerBehaviorSimpleMaximum(maximum=5)}
     assert violations("q", cfg) == ["q: activity poller behavior is not autoscaling"]
+
+
+def test_flags_activity_slots_not_matching_executor_threads() -> None:
+    cfg = {**_COMPLIANT, "activity_executor": ThreadPoolExecutor(max_workers=10)}
+    assert violations("q", cfg) == ["q: activity slots 100 != executor threads 10"]
 
 
 def test_flags_legacy_poller_count() -> None:

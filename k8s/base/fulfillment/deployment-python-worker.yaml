@@ -16,7 +16,7 @@ spec:
       labels:
         app: fulfillment-python-worker
         component: worker
-        task-queues: agents-fulfillment-shipping
+        task-queues: agents-fulfillment-shipping-fulfillment-location-events
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9074"

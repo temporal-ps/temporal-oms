@@ -80,6 +80,9 @@ message StartShippingAgentRequest {
 
 message ShippingAgentExecutionOptions {
   optional int64 cache_ttl_secs = 1; // default 1800 (30 minutes)
+  // Updates one run accepts before it continues as new. Default 250, well
+  // below the server's limit of 2000 Updates per workflow execution.
+  optional int32 max_updates_per_run = 2;
 }
 
 // RecommendShippingOptionRequest is the Update input for the ShippingAgent agentic loop.

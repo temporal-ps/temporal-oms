@@ -265,6 +265,7 @@ must use recorded workflow input, Temporal versioning/patching, or a controlled 
 | ShippingAgent recommends, `fulfillment.Order` decides | Keeps the agent focused on logistics reasoning; business rules (margin policy, SLA enforcement) stay in `fulfillment.Order` | Agent makes the final selection — couples business rules to the Python agent |
 | Workflow resolves inventory origin; no `from_address` in request | Caller provides `sku_id`s — warehouse resolution is the agent workflow's responsibility regardless of whether the caller is `fulfillment.Order` (EnrichedItem skus) or cart (cart item skus). Avoids a two-path design where callers must know about warehouse assignment. | Pre-resolve warehouse in caller and pass `from_address` — couples callers to inventory logic and creates a split path with different behavior |
 | Separate `fulfillment-shipping` task queue | Shipping integration activities are blocking HTTP calls to `enablements-api`; isolating them keeps LLM/agent work on the `agents` queue and makes future vendor throttling easy to add behind the same boundary | Single shared queue — simpler but less operationally clear |
+| Dedicated `fulfillment-location-events` task queue | `get_location_events` calls a dependency that has only a blocking client. Its worker runs the activity sync, one per executor thread, with activity slots equal to threads, so the worker claims only tasks it can start at once | n/a |
 | Worker Versioning (new build-id) for V2 cutover | `fulfillment.Order` is PINNED and has no history to bridge; old workflows complete on V1 workers, new ones pick up V2 cleanly | `Workflow.getVersion()` — unnecessary for a new workflow with no pre-existing history |
 | System prompt built in `build_system_prompt` LocalActivity (not inline workflow code) | LocalActivity result is memoized in event history; on replay, Temporal returns the memoized value and ignores the current implementation. Prompt text can be updated and redeployed without a build-id bump — in-flight workflows replay against the original prompt from history. Inline function: any text change produces different `call_llm` args than history → non-determinism error on replay. | Inline `_build_system_prompt` function — simple but couples prompt iteration to build-id lifecycle |
 | Structured output via `finalize_recommendation` tool, not raw JSON text parsing | Observed in production: models (especially smaller ones like `claude-haiku-4-5`) frequently add preamble, analysis prose, or markdown code fences before or instead of the requested JSON, causing `json.loads()` to fail non-retryably. Tool call inputs are always SDK-serialized, structurally valid JSON — prose contamination is impossible. This is Anthropic's recommended approach for guaranteed structured output: define a tool the model must call to submit its answer, give it a strict JSON Schema with enum constraints, and extract the recommendation directly from `block.tool_use.input`. The `finalize_recommendation` tool is never dispatched to an activity; the loop detects it by name and exits. | System prompt instruction "output only raw JSON — no preamble, no markdown": the model can and does ignore this under certain prompting conditions; failures accumulate silently until a retry happens to comply |
@@ -285,17 +286,20 @@ must use recorded workflow input, Temporal versioning/patching, or a controlled 
 - **State:**
   - `_cache: dict[str, ShippingOptionsResult]` — keyed by content hash
   - `_cache_ttl_secs: int` — workflow-level TTL, defaulting to 1800 unless provided at workflow start
+  - `_max_updates_per_run: int`: Updates one run accepts before it continues as new, defaulting
+    to 250 unless provided at workflow start. The run also continues as new when the server
+    suggests it. The cache does not carry over to the next run.
 
 #### Activity Task Queues & Rate Limits
 
-Shipping activities run on a dedicated queue. All other agent activities run on the main `agents`
-queue.
+Shipping activities and the location-events activity each run on a dedicated sync worker. LLM
+activities run on the main `agents` queue.
 
 | Activity | Task Queue | Rate Limit | Rationale |
 |---|---|---|---|
 | `lookup_inventory_location` | `agents` | none | Internal config / inventory service; no external rate limit |
 | `call_llm` | `agents` | none | Anthropic API; rate limit managed separately at LLM tier |
-| `get_location_events` | `agents` | none | First pass delegates to `enablements-api` and returns no-risk fixture data |
+| `get_location_events` | `fulfillment-location-events` | none | Blocking client; sync activity with 10 slots on 10 executor threads. Delegates to `enablements-api` and returns no-risk fixture data |
 | `verify_address` | `fulfillment-shipping` | worker-local guard | Fixture-backed shipping HTTP call to `enablements-api` |
 | `get_carrier_rates` | `fulfillment-shipping` | worker-local guard | Fixture-backed shipping HTTP call to `enablements-api` |
 
@@ -337,7 +341,7 @@ and `find_alternate_warehouse`, plus the workflow-handled `finalize_recommendati
   and alternate rate lookup are accumulated and de-duped before the final response is returned.
 
 **`get_location_events`**
-- **Task Queue:** `agents`
+- **Task Queue:** `fulfillment-location-events`
 - Input: `Coordinate`, `within_km`, `active_from`, `active_to`, `timezone`
 - Output: `LocationRiskSummary`, `[LocationEvent]`
 - Currently stubbed — returns no events; see `specs/fulfillment/location-events/spec.md` for planned implementation
@@ -441,8 +445,9 @@ from packaged shipping fixtures, and `get_location_events` uses them when presen
       (see `specs/fulfillment/location-events/` for planned real enrichment)
 - [ ] `call_llm` — Anthropic API activity: sends messages + tool definitions to Claude, returns response
 - [ ] Register activities on the correct workers per task queue:
-  - `lookup_inventory_location` + `call_llm` + `get_location_events` → `agents` worker (no external rate limit)
+  - `lookup_inventory_location` + `call_llm` → `agents` worker (no external rate limit)
   - `verify_address` + `get_carrier_rates` → `fulfillment-shipping` worker
+  - `get_location_events` → `fulfillment-location-events` worker (sync, slots equal threads)
 
 ### Phase 3 — ShippingAgent Workflow
 

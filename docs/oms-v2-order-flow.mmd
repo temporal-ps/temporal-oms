@@ -69,7 +69,7 @@ sequenceDiagram
             SA->>EA: get_carrier_rates [Activity / fulfillment-shipping]
             EA-->>SA: ShippingOption list
         and
-            SA->>EA: get_location_events [Activity / agents]
+            SA->>EA: get_location_events [Activity / fulfillment-location-events]
             EA-->>SA: LocationRiskSummary + events
         end
         opt MARGIN_SPIKE or SLA_BREACH guard (must call before finalizing)

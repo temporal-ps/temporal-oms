@@ -107,10 +107,10 @@ Local processes likely needed for attendee exercises:
 | `apps-api` | Order submission and payment API | `8080`, management `9091` |
 | `enablements-api` | Fixture-backed commerce, inventory, shipping, and location integrations; must not start Temporal pollers | `8050`, management `9050` |
 | `apps-workers` | `apps.Order` workflows | `apps` task queue |
-| `processing-workers` | `processing.Order`, support workflow, legacy Kafka proof endpoint | `processing`, `commerce-app`, `support`; app port `8071`, management `9082` |
+| `processing-workers` | `processing.Order`, support workflow, legacy Kafka proof endpoint | `processing`, `support`; app port `8071`, management `9082` |
 | `fulfillment-workers` | Java `fulfillment.Order` workflow and fulfillment Nexus service | `fulfillment`, `fulfillment-carriers`; management `9072` |
 | `enablements-workers` | Enablement workflows and integration Nexus handlers | `enablements`, `integrations`; management `9072` if not moved |
-| Python fulfillment worker | ShippingAgent and shipping activities | `agents`, `fulfillment-shipping` |
+| Python fulfillment worker | ShippingAgent, shipping activities, location-events activity | `agents`, `fulfillment-shipping`, `fulfillment-location-events` |
 
 Current repo observations that affect planning:
 
@@ -535,9 +535,9 @@ Hard checks:
 - Worker Deployment current versions are set for `apps` and `processing`.
 - Pollers are visible for:
   - `apps` task queue in `apps`
-  - `processing`, `commerce-app`, and `support` task queues in `processing`
+  - `processing` and `support` task queues in `processing`
   - `fulfillment` and `fulfillment-carriers` task queues in `fulfillment`
-  - `agents` and `fulfillment-shipping` task queues in `fulfillment`
+  - `agents`, `fulfillment-shipping`, and `fulfillment-location-events` task queues in `fulfillment`
   - `integrations` and `enablements` task queues in the enablements namespace
 - HTTP health probes pass for APIs and management ports.
 - A smoke order can complete on the v1 path and produce an unambiguous Kafka proof.

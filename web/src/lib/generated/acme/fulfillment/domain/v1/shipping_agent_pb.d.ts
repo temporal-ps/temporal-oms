@@ -238,6 +238,14 @@ export declare type ShippingAgentExecutionOptions = Message<"acme.fulfillment.do
    * @generated from field: optional int64 cache_ttl_secs = 1;
    */
   cacheTtlSecs?: bigint;
+
+  /**
+   * Updates one run accepts before it continues as new. Default 250, well
+   * below the server's limit of 2000 Updates per workflow execution.
+   *
+   * @generated from field: optional int32 max_updates_per_run = 2;
+   */
+  maxUpdatesPerRun?: number;
 };
 
 /**

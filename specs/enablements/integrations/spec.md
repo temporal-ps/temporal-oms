@@ -104,11 +104,11 @@ location-events all contribute facts to one recommendation path.
 The `oms-integrations-v1` Nexus endpoint remains a compatibility ingress for workflow callers, but
 it targets enablements workers and delegates to `enablements-api` over HTTP.
 
-`location-events` follows the same model. Today the LLM-facing Python activity remains registered
-on the `agents` task queue, but it delegates to `enablements-api`:
+`location-events` follows the same model. The LLM-facing Python activity is a sync activity on
+the `fulfillment-location-events` task queue, and it delegates to `enablements-api`:
 
 ```python
-async def get_location_events(
+def get_location_events(
     request: GetLocationEventsRequest,
 ) -> GetLocationEventsResponse
 ```
@@ -296,7 +296,7 @@ Current enablements-owned stub rules:
 Current activity signature:
 
 ```python
-async def get_location_events(
+def get_location_events(
     request: GetLocationEventsRequest,
 ) -> GetLocationEventsResponse
 ```
