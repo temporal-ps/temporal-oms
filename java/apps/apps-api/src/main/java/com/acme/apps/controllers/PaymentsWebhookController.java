@@ -19,7 +19,6 @@ import io.temporal.api.enums.v1.NexusOperationIdReusePolicy;
 import io.temporal.client.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,16 +44,8 @@ public class PaymentsWebhookController {
 
     private final NexusServiceClient<AppsService> appsService;
 
-    public PaymentsWebhookController(
-            WorkflowClient workflowClient,
-            @Value("${oms.apps.nexus.endpoints.apps}") String appsEndpoint) {
-        var nexusClient = NexusClient.newInstance(
-                workflowClient.getWorkflowServiceStubs(),
-                NexusClientOptions.newBuilder()
-                        .setNamespace(workflowClient.getOptions().getNamespace())
-                        .setDataConverter(workflowClient.getOptions().getDataConverter())
-                        .build());
-        this.appsService = nexusClient.newNexusServiceClient(AppsService.class, appsEndpoint);
+    public PaymentsWebhookController(NexusServiceClient<AppsService> appsService) {
+        this.appsService = appsService;
     }
 
     /**
