@@ -59,7 +59,9 @@ Before making changes:
 - Add or update replay tests for workflow behavior changes. A single workflow
   type still needs replay coverage when its logic changes.
 - For protobuf changes, update the source `.proto` files first, then regenerate
-  Java, Python, and web outputs with the repo's buf workflow.
+  Java, Python, and web outputs with `./scripts/generate.sh`. Never run
+  `buf generate` directly: the script also rebuilds the Python converter
+  registry, fixes `*_p2p.py` imports, and trims generated Java whitespace.
 - Keep Temporal Cloud and local Temporal behavior distinct in docs and scripts.
   Do not assume one environment when the current context is ambiguous.
 

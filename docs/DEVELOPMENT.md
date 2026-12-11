@@ -19,9 +19,13 @@ buf lint
 # Check for breaking changes
 buf breaking --against '.git#branch=main'
 
-# Regenerate code for all languages
-buf generate
+# Regenerate code for all languages (from the repository root)
+../scripts/generate.sh
 ```
+
+`scripts/generate.sh` runs `buf generate`, then rebuilds the Python converter
+registry, fixes `*_p2p.py` imports, and trims trailing whitespace from changed
+Java files. Do not run `buf generate` on its own.
 
 This regenerates:
 - `java/generated/` — Java classes
@@ -176,7 +180,7 @@ temporal worker deployment set-current-version --deployment-name processing --bu
 
 # Protocol Buffers
 buf lint
-buf generate
+./scripts/generate.sh
 buf breaking --against '.git#branch=main'
 
 # Maven

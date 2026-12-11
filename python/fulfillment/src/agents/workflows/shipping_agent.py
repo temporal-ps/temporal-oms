@@ -51,7 +51,9 @@ with workflow.unsafe.imports_passed_through():
     from src.services.inventory_service import InventoryService
 
 _ACTIVITY_TIMEOUT = timedelta(seconds=30)
-_LLM_TIMEOUT = timedelta(seconds=120)
+# call_llm retries until its schedule-to-close budget runs out, not for a fixed
+# number of attempts. Failures a retry cannot fix are raised as non-retryable.
+_LLM_ATTEMPT_TIMEOUT = timedelta(seconds=60)
 # call_llm heartbeats while the request is in flight. A missed heartbeat fails
 # the attempt early, and a heartbeat delivers cancellation to the activity.
 _LLM_HEARTBEAT_TIMEOUT = timedelta(seconds=15)
@@ -182,6 +184,9 @@ _DEFAULT_CACHE_TTL_SECS = 1800
 # Updates one run accepts before continuing as new. The server rejects Updates
 # past 2000 per execution.
 _DEFAULT_MAX_UPDATES_PER_RUN = 250
+# Kept below the 120-second Nexus schedule-to-close timeout that
+# fulfillment.Order sets on recommendShippingOption.
+_DEFAULT_LLM_CALL_BUDGET_SECS = 90
 
 # Non-retryable call_llm error types surfaced to Update callers as a typed ApplicationError.
 _LLM_ERROR_TYPES = frozenset({
@@ -229,6 +234,7 @@ class ShippingAgent:
         self._cache: dict[str, ShippingOptionsResult] = {}
         self._cache_ttl_secs: int = _DEFAULT_CACHE_TTL_SECS
         self._max_updates_per_run: int = _DEFAULT_MAX_UPDATES_PER_RUN
+        self._llm_call_budget = timedelta(seconds=_DEFAULT_LLM_CALL_BUDGET_SECS)
         self._updates_accepted: int = 0
         # Last agent-wide LLM fault (type, message, details); cleared by the next successful call_llm.
         self._llm_fault: tuple[str, str, tuple] | None = None
@@ -242,6 +248,8 @@ class ShippingAgent:
             self._cache_ttl_secs = options.cache_ttl_secs
         if options and options.max_updates_per_run:
             self._max_updates_per_run = options.max_updates_per_run
+        if options and options.llm_call_budget_secs:
+            self._llm_call_budget = timedelta(seconds=options.llm_call_budget_secs)
         await workflow.wait_condition(
             lambda: self._updates_accepted >= self._max_updates_per_run
             or workflow.info().is_continue_as_new_suggested()
@@ -527,9 +535,9 @@ class ShippingAgent:
             "call_llm",
             args=[messages, tools],
             result_type=LlmResponse,
-            start_to_close_timeout=_LLM_TIMEOUT,
+            schedule_to_close_timeout=self._llm_call_budget,
+            start_to_close_timeout=_LLM_ATTEMPT_TIMEOUT,
             heartbeat_timeout=_LLM_HEARTBEAT_TIMEOUT,
-            retry_policy=_ACTIVITY_RETRY,
         )
         await workflow.wait_condition(
             lambda: handle.done() or self._llm_fault_seq != fault_seq

@@ -49,4 +49,27 @@ public interface ShippingAgentExecutionOptionsOrBuilder extends
    * @return The maxUpdatesPerRun.
    */
   int getMaxUpdatesPerRun();
+
+  /**
+   * <pre>
+   * Total time one call_llm activity may spend across all retry attempts
+   * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+   * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+   * </pre>
+   *
+   * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+   * @return Whether the llmCallBudgetSecs field is set.
+   */
+  boolean hasLlmCallBudgetSecs();
+  /**
+   * <pre>
+   * Total time one call_llm activity may spend across all retry attempts
+   * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+   * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+   * </pre>
+   *
+   * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+   * @return The llmCallBudgetSecs.
+   */
+  long getLlmCallBudgetSecs();
 }

@@ -16,7 +16,12 @@ import temporalio.api.nexus.v1 as nexus_v1
 import temporalio.api.operatorservice.v1 as operator_v1
 from temporalio.client import Client, WorkflowExecutionStatus, WorkflowUpdateFailedError
 from temporalio.common import RetryPolicy
-from temporalio.exceptions import ActivityError, ApplicationError, NexusOperationError
+from temporalio.exceptions import (
+    ActivityError,
+    ApplicationError,
+    NexusOperationError,
+    RetryState,
+)
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer, Worker
 from temporalio import activity, workflow
@@ -223,10 +228,14 @@ async def _test_env() -> AsyncIterator[WorkflowEnvironment]:
         yield env
 
 
-async def _start_agent(client: Client, wf_id: str = _CUSTOMER_ID) -> object:
+async def _start_agent(
+    client: Client,
+    wf_id: str = _CUSTOMER_ID,
+    request: StartShippingAgentRequest = _START_REQUEST,
+) -> object:
     return await client.start_workflow(
         ShippingAgent.run,
-        _START_REQUEST,
+        request,
         id=wf_id,
         task_queue=_WF_TASK_QUEUE,
         retry_policy=_WF_RETRY,
@@ -1082,21 +1091,34 @@ async def test_nexus_caller_receives_non_retryable_unauthorized() -> None:
 
 @pytest.mark.asyncio
 async def test_retryable_llm_failure_is_not_converted() -> None:
-    """A retryable call_llm failure keeps its original type after retries are exhausted."""
+    """A retryable call_llm failure retries until the LLM call budget runs out, keeping its type."""
+    attempts = 0
 
     @activity.defn(name="call_llm")
     async def overloaded_llm(messages: list, tools: list) -> LlmResponse:
+        nonlocal attempts
+        attempts += 1
         raise ApplicationError("overloaded", type="OverloadedError")
 
+    wf_id = f"{_CUSTOMER_ID}-overloaded"
+    request = StartShippingAgentRequest(
+        customer_id=wf_id,
+        execution_options=ShippingAgentExecutionOptions(llm_call_budget_secs=3),
+    )
     async with _dev_env() as env:
         workers = _make_workers(env.client, overloaded_llm)
         async with workers[0], workers[1], workers[2], workers[3]:
-            handle = await _start_agent(env.client, wf_id=f"{_CUSTOMER_ID}-overloaded")
+            handle = await _start_agent(env.client, wf_id=wf_id, request=request)
             with pytest.raises(WorkflowUpdateFailedError) as exc_info:
                 await handle.execute_update(
                     ShippingAgent.recommend_shipping_option, _base_request()
                 )
-            assert isinstance(exc_info.value.cause, ActivityError)
+            err = exc_info.value.cause
+            assert isinstance(err, ActivityError)
+            assert err.retry_state == RetryState.TIMEOUT
+            assert isinstance(err.cause, ApplicationError)
+            assert err.cause.type == "OverloadedError"
+            assert attempts > 1, "retried within the budget, not failed on the first attempt"
             desc = await handle.describe()
             assert desc.status == WorkflowExecutionStatus.RUNNING
 

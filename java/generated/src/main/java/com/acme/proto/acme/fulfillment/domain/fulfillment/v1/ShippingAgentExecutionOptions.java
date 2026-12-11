@@ -105,6 +105,37 @@ private static final long serialVersionUID = 0L;
     return maxUpdatesPerRun_;
   }
 
+  public static final int LLM_CALL_BUDGET_SECS_FIELD_NUMBER = 3;
+  private long llmCallBudgetSecs_ = 0L;
+  /**
+   * <pre>
+   * Total time one call_llm activity may spend across all retry attempts
+   * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+   * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+   * </pre>
+   *
+   * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+   * @return Whether the llmCallBudgetSecs field is set.
+   */
+  @java.lang.Override
+  public boolean hasLlmCallBudgetSecs() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <pre>
+   * Total time one call_llm activity may spend across all retry attempts
+   * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+   * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+   * </pre>
+   *
+   * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+   * @return The llmCallBudgetSecs.
+   */
+  @java.lang.Override
+  public long getLlmCallBudgetSecs() {
+    return llmCallBudgetSecs_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -125,6 +156,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       output.writeInt32(2, maxUpdatesPerRun_);
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeInt64(3, llmCallBudgetSecs_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -136,6 +170,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(2, maxUpdatesPerRun_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(3, llmCallBudgetSecs_);
     }
     return size;
   }
@@ -171,6 +209,11 @@ private static final long serialVersionUID = 0L;
       if (getMaxUpdatesPerRun()
           != other.getMaxUpdatesPerRun()) return false;
     }
+    if (hasLlmCallBudgetSecs() != other.hasLlmCallBudgetSecs()) return false;
+    if (hasLlmCallBudgetSecs()) {
+      if (getLlmCallBudgetSecs()
+          != other.getLlmCallBudgetSecs()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -190,6 +233,11 @@ private static final long serialVersionUID = 0L;
     if (hasMaxUpdatesPerRun()) {
       hash = (37 * hash) + MAX_UPDATES_PER_RUN_FIELD_NUMBER;
       hash = (53 * hash) + getMaxUpdatesPerRun();
+    }
+    if (hasLlmCallBudgetSecs()) {
+      hash = (37 * hash) + LLM_CALL_BUDGET_SECS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getLlmCallBudgetSecs());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -324,6 +372,7 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       cacheTtlSecs_ = 0L;
       maxUpdatesPerRun_ = 0;
+      llmCallBudgetSecs_ = 0L;
       return this;
     }
 
@@ -366,6 +415,10 @@ private static final long serialVersionUID = 0L;
         result.maxUpdatesPerRun_ = maxUpdatesPerRun_;
         to_bitField0_ |= 0x00000002;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.llmCallBudgetSecs_ = llmCallBudgetSecs_;
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -386,6 +439,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasMaxUpdatesPerRun()) {
         setMaxUpdatesPerRun(other.getMaxUpdatesPerRun());
+      }
+      if (other.hasLlmCallBudgetSecs()) {
+        setLlmCallBudgetSecs(other.getLlmCallBudgetSecs());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -421,6 +477,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
+            case 24: {
+              llmCallBudgetSecs_ = input.readInt64();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -550,6 +611,70 @@ private static final long serialVersionUID = 0L;
     public Builder clearMaxUpdatesPerRun() {
       bitField0_ = (bitField0_ & ~0x00000002);
       maxUpdatesPerRun_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private long llmCallBudgetSecs_ ;
+    /**
+     * <pre>
+     * Total time one call_llm activity may spend across all retry attempts
+     * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+     * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+     * </pre>
+     *
+     * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+     * @return Whether the llmCallBudgetSecs field is set.
+     */
+    @java.lang.Override
+    public boolean hasLlmCallBudgetSecs() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <pre>
+     * Total time one call_llm activity may spend across all retry attempts
+     * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+     * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+     * </pre>
+     *
+     * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+     * @return The llmCallBudgetSecs.
+     */
+    @java.lang.Override
+    public long getLlmCallBudgetSecs() {
+      return llmCallBudgetSecs_;
+    }
+    /**
+     * <pre>
+     * Total time one call_llm activity may spend across all retry attempts
+     * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+     * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+     * </pre>
+     *
+     * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+     * @param value The llmCallBudgetSecs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLlmCallBudgetSecs(long value) {
+
+      llmCallBudgetSecs_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Total time one call_llm activity may spend across all retry attempts
+     * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+     * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+     * </pre>
+     *
+     * <code>optional int64 llm_call_budget_secs = 3 [json_name = "llmCallBudgetSecs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLlmCallBudgetSecs() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      llmCallBudgetSecs_ = 0L;
       onChanged();
       return this;
     }

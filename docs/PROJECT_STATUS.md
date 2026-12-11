@@ -251,7 +251,7 @@ mvn spring-boot:run -pl processing/processing-workers
 
 ### Generate Protocol Buffers
 ```bash
-cd proto && buf generate
+./scripts/generate.sh
 ```
 
 ### View Recent Commits
