@@ -196,7 +196,7 @@ WORKSHOP_PIN_OUTPUT=false ./scripts/serve-workshop-api-keys.sh
 |---|---|
 | `setup-asdf-plugins.sh` | Install missing asdf plugins listed in `.tool-versions` |
 | `start-temporal-dev.sh` | Run `temporal server start-dev` with the dynamic-config flags standalone Nexus operations and standalone activities need |
-| `local-up.sh` | Start all local OMS APIs, workers, and the web UI (`--no-web` skips it). Starts a Temporal dev server when none is reachable |
+| `local-up.sh` | Build the Java services from source, then start all local OMS APIs, workers, and the web UI. `--no-build` runs the existing jars; `--no-web` skips the web UI. Starts a Temporal dev server when none is reachable |
 | `local-down.sh` | Stop everything `local-up.sh` started |
 | `web-up.sh` | Run the web UI dev server on its own |
 | `setup-temporal-namespaces.sh` | Create local Temporal namespaces, Nexus endpoints, and search attributes. Registers current Worker Deployment versions only with `SKIP_VERSION_REGISTRATION=0` |

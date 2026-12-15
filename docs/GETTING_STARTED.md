@@ -41,9 +41,9 @@ In GitHub Codespaces, the devcontainer installs all of these. See [Codespaces](#
 ```
 
 This starts a Temporal dev server, creates the namespaces and Nexus endpoints, starts every API
-and worker, and starts the web UI. The first run also builds the Java services and installs the
-web UI dependencies, which takes a few minutes. When it finishes, open
-**http://localhost:3000**.
+and worker, and starts the web UI. Each run first builds the Java services from the current
+source and installs the web UI dependencies, so you always run the latest code. The first run
+takes a few minutes; later runs are faster. When it finishes, open **http://localhost:3000**.
 
 If a Temporal server is already running at `127.0.0.1:7233`, `local-up.sh` uses it and leaves
 it running on stop.
@@ -212,11 +212,13 @@ See [scripts/scenarios/README.md](../scripts/scenarios/README.md) for each scena
 
 | Option or variable | Effect |
 |--------------------|--------|
+| `--no-build` | Run the Java jars already in `java/*/*/target` and skip the web UI dependency install; fails if a jar is missing |
 | `--no-web` | Do not start the web UI; Node.js is then not required |
 | `TEMPORAL_ADDRESS` | Temporal server to use or start (default `127.0.0.1:7233`) |
 | `LOCAL_STARTUP_TIMEOUT` | Seconds to wait for each service (default `120`) |
 
-Logs are in `.workshop/logs/` and PID files in `.workshop/run/`.
+Logs are in `.workshop/logs/` and PID files in `.workshop/run/`. Build output is in
+`.workshop/logs/build-java.log` and `.workshop/logs/build-web.log`.
 
 ### Ports
 

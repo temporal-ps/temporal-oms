@@ -16,6 +16,7 @@ UP_SUCCEEDED=0
 SCRAPE_TARGETS_FILE=""
 STARTED_ANY=0
 WITH_WEB=1
+WITH_BUILD=1
 STARTED_TEMPORAL=0
 
 service_names=(
@@ -34,12 +35,17 @@ service_names=(
 
 usage() {
   cat <<EOF
-Usage: ./scripts/local-up.sh [--no-web]
+Usage: ./scripts/local-up.sh [--no-build] [--no-web]
 
-Starts the OMS as local processes. If no Temporal server is reachable at
-\$TEMPORAL_ADDRESS (default 127.0.0.1:7233), starts one with
-scripts/start-temporal-dev.sh. Starts the web UI on http://localhost:3000
-unless --no-web is given. Stop everything with ./scripts/local-down.sh.
+Starts the OMS as local processes. Builds the Java services from the current
+source and installs web UI dependencies first, so every run uses the latest
+code. If no Temporal server is reachable at \$TEMPORAL_ADDRESS (default
+127.0.0.1:7233), starts one with scripts/start-temporal-dev.sh. Starts the web
+UI on http://localhost:3000. Stop everything with ./scripts/local-down.sh.
+
+  --no-build  Run the Java jars already in */target and skip the web UI
+              dependency install. Fails if any jar is missing.
+  --no-web    Do not start the web UI.
 EOF
 }
 
@@ -47,6 +53,7 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --no-web) WITH_WEB=0 ;;
+      --no-build) WITH_BUILD=0 ;;
       -h|--help) usage; exit 0 ;;
       *) usage >&2; die "Unknown argument: $1" ;;
     esac
@@ -352,8 +359,7 @@ run_temporal_setup() {
   fi
 }
 
-check_artifacts() {
-  local artifacts=(
+java_artifacts=(
     "$ROOT_DIR/java/apps/apps-api/target/apps-api-1.0.0-SNAPSHOT.jar"
     "$ROOT_DIR/java/apps/apps-workers/target/apps-workers-1.0.0-SNAPSHOT.jar"
     "$ROOT_DIR/java/processing/processing-api/target/processing-api-1.0.0-SNAPSHOT.jar"
@@ -361,28 +367,58 @@ check_artifacts() {
     "$ROOT_DIR/java/fulfillment/fulfillment-api/target/fulfillment-api-1.0.0-SNAPSHOT.jar"
     "$ROOT_DIR/java/fulfillment/fulfillment-workers/target/fulfillment-workers-1.0.0-SNAPSHOT.jar"
     "$ROOT_DIR/java/enablements/enablements-api/target/enablements-api-1.0.0-SNAPSHOT.jar"
-    "$ROOT_DIR/java/enablements/enablements-workers/target/enablements-workers-1.0.0-SNAPSHOT.jar"
-  )
-  local missing=0
+  "$ROOT_DIR/java/enablements/enablements-workers/target/enablements-workers-1.0.0-SNAPSHOT.jar"
+)
+
+# Builds the Java jars from the current source. Tests are skipped; run them with
+# `mvn -f java/pom.xml test`.
+build_java() {
+  local log="$LOG_DIR/build-java.log"
+
+  require_command mvn
+  echo "Building Java services from source (log: $log) ..."
+  if ! mvn -f "$ROOT_DIR/java/pom.xml" -DskipTests install >"$log" 2>&1; then
+    echo "ERROR: Java build failed. Log: $log" >&2
+    tail -n 80 "$log" >&2 || true
+    exit 1
+  fi
+  echo "  Java services built"
+}
+
+# Runs `npm install` so web/node_modules matches web/package-lock.json.
+install_web_dependencies() {
+  local log="$LOG_DIR/build-web.log"
+
+  echo "Installing web UI dependencies (log: $log) ..."
+  if ! npm install --prefix "$ROOT_DIR/web" >"$log" 2>&1; then
+    echo "ERROR: web UI dependency install failed. Log: $log" >&2
+    tail -n 80 "$log" >&2 || true
+    exit 1
+  fi
+  echo "  web UI dependencies installed"
+}
+
+# Builds by default. With --no-build, uses existing outputs and fails when a jar is missing.
+prepare_artifacts() {
   local artifact
 
   require_file "$ROOT_DIR/python/pyproject.toml" "The Python project is missing from this checkout."
 
-  for artifact in "${artifacts[@]}"; do
-    if [[ ! -f "$artifact" ]]; then
-      missing=1
-      break
+  if [[ "$WITH_BUILD" -eq 1 ]]; then
+    build_java
+    if [[ "$WITH_WEB" -eq 1 ]]; then
+      install_web_dependencies
     fi
-  done
-
-  if [[ "$missing" -eq 1 ]]; then
-    require_command mvn
-    echo "Java artifacts missing; building Java services ..."
-    mvn -f "$ROOT_DIR/java/pom.xml" -DskipTests install
+  elif [[ "$WITH_WEB" -eq 1 && ! -d "$ROOT_DIR/web/node_modules" ]]; then
+    install_web_dependencies
   fi
 
-  for artifact in "${artifacts[@]}"; do
-    require_file "$artifact" "Java build completed, but this artifact was not created."
+  for artifact in "${java_artifacts[@]}"; do
+    if [[ "$WITH_BUILD" -eq 1 ]]; then
+      require_file "$artifact" "Java build completed, but this artifact was not created."
+    else
+      require_file "$artifact" "Run ./scripts/local-up.sh without --no-build to build it."
+    fi
   done
 }
 
@@ -431,11 +467,7 @@ main() {
 
   ensure_no_existing_run
   check_required_ports
-  check_artifacts
-  if [[ "$WITH_WEB" -eq 1 && ! -d "$ROOT_DIR/web/node_modules" ]]; then
-    echo "Installing web UI dependencies ..."
-    npm install --prefix "$ROOT_DIR/web"
-  fi
+  prepare_artifacts
 
   ensure_temporal
   run_temporal_setup

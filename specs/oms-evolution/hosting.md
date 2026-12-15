@@ -525,6 +525,18 @@ CRD's replica count in the same patch that sets its image/env, and `removeStaleV
 unconditionally on success, not just on the plain-Deployment path) cleans up the stale plain v1
 Deployment/Service.
 
+**Routing follows the controller's ownership protocol.** Once the CRD has registered a version,
+Temporal routes the `processing` task queues to it, and unversioned pollers receive no tasks.
+Promoting processing to v1 therefore takes the Worker Deployment's `ManagerIdentity`
+(`oms-enablements/deployment-activities`), unsets any ramping version, and sets the current
+version to unversioned (`routeToUnversioned`); the controller backs off while another identity
+manages the deployment. Promoting to v2+ clears `ManagerIdentity` first
+(`releaseManagerIdentity`), so the controller reclaims it on its next reconcile and rolls out the
+new version. The server-side deployment name is `<k8s namespace>/<CRD name>`
+(`temporal-oms-processing/processing-workers`). See the controller's
+[manager identity](https://github.com/temporalio/temporal-worker-controller/blob/main/docs/manager-identity.md)
+doc.
+
 **Corollary bug, hit live: calling `set-current-version` for an unversioned target never confirms,
 because there is no version to make current.** The plain-Deployment branch above called
 `setCurrentVersion` unconditionally for every non-CRD promotion, including `v1` - but a pod running

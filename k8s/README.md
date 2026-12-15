@@ -85,12 +85,14 @@ Endpoints:
   `/api/v1/enablements` to `enablements-api`, the rest of `/api` to `apps-api`, `/` to the web pod)
 
 `scripts/kind/app-deploy.sh` and `scripts/k3d/app-deploy.sh` default to
-`PROCESSING_WORKER_MODE=versioned`, preserving the Temporal Worker Controller path for the
-processing worker. To deploy processing as a plain Kubernetes `Deployment` from `k8s/base`, run:
+`PROCESSING_WORKER_MODE=unversioned`: processing runs as the plain Kubernetes `Deployment` from
+`k8s/base`, and the `processing-workers` `WorkerDeployment` CRD is provisioned at `replicas: 0`
+so no Worker Deployment version registers with Temporal. To run processing under the Temporal
+Worker Controller instead, run:
 
 ```bash
-PROCESSING_WORKER_MODE=deployment OVERLAY=local ./scripts/kind/app-deploy.sh
-PROCESSING_WORKER_MODE=deployment OVERLAY=local ./scripts/k3d/app-deploy.sh
+PROCESSING_WORKER_MODE=versioned OVERLAY=local ./scripts/kind/app-deploy.sh
+PROCESSING_WORKER_MODE=versioned OVERLAY=local ./scripts/k3d/app-deploy.sh
 ```
 
 ## Temporal Cloud
