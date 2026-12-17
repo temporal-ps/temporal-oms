@@ -277,7 +277,7 @@
 	<title>Admin - Temporal OMS</title>
 </svelte:head>
 
-<div class="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+<div class="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
 	<div class="flex flex-wrap items-center justify-between gap-4 mb-2">
 		<h1 class="text-3xl font-bold text-gray-900">Admin</h1>
 		<span
@@ -291,179 +291,183 @@
 		</span>
 	</div>
 	<p class="text-gray-600 mb-8">
-		Drive order load and roll out worker versions. Load and deployment are independent: load
-		never needs a deployment, and a promotion never needs load.
+		Roll out a worker version, then drive order load against it. Load and deployment are
+		independent: load never needs a deployment, and a promotion never needs load.
 	</p>
 
-	<section class="mb-10">
-		{#if loadError}
-			<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{loadError}</div>
-		{/if}
+	<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+		<div class="lg:col-span-2">
+			<h2 class="text-2xl font-bold text-gray-900 mb-4">Worker Versions</h2>
 
-		<LoadShapePanel
-			state={loadState}
-			{ratePerMinute}
-			busy={loadBusy}
-			onStart={handleStartLoad}
-			onStop={handleStopLoad}
-		/>
-
-		{#if $loadGenSession}
-			<div class="mt-4 flex items-center justify-between text-sm text-gray-500">
-				<span>Elapsed: {elapsedSeconds}s · Enablement <span class="font-mono">{$loadGenSession.enablementId}</span></span>
-				<a href={loadTemporalUrl} target="_blank" class="text-primary-600 hover:text-primary-700">
-					View in Temporal UI →
-				</a>
-			</div>
-		{/if}
-	</section>
-
-	<h2 class="text-2xl font-bold text-gray-900 mb-4">Worker Versions</h2>
-
-	{#if promotionDisabled}
-		<div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
-			<p class="font-medium">Worker version promotion needs Kubernetes.</p>
-			<p class="mt-1">
-				Each promotion creates and deletes Kubernetes Deployments, so the controls below are
-				disabled while the OMS runs as local processes. To try it, stop this stack and start the
-				k3d demo:
-			</p>
-			<pre class="mt-2 bg-white border border-blue-100 rounded p-2 text-xs">./scripts/local-down.sh
+			{#if promotionDisabled}
+				<div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
+					<p class="font-medium">Worker version promotion needs Kubernetes.</p>
+					<p class="mt-1">
+						Each promotion creates and deletes Kubernetes Deployments, so the controls below are
+						disabled while the OMS runs as local processes. To try it, stop this stack and start the
+						k3d demo:
+					</p>
+					<pre class="mt-2 bg-white border border-blue-100 rounded p-2 text-xs">./scripts/local-down.sh
 ./scripts/k3d/demo-up.sh</pre>
-			<p class="mt-2">See docs/GETTING_STARTED.md, "Demo 2: Worker version rollout".</p>
+					<p class="mt-2">See docs/GETTING_STARTED.md, "Demo 2: Worker version rollout".</p>
+				</div>
+			{/if}
+
+			<fieldset disabled={promotionDisabled} class={promotionDisabled ? 'opacity-50' : ''}>
+				<section class="mb-10 p-6 border border-gray-200 rounded-lg">
+					<h3 class="text-xl font-semibold text-gray-900 mb-4">OMS Version</h3>
+					<p class="text-sm text-gray-500 mb-6">
+						Pick a target OMS version and promote apps, processing, and fulfillment together, in the
+						order that avoids an unsafe intermediate combination. Steps whose target is "embedded" are
+						skipped, not attempted.
+					</p>
+
+					{#if rolloutError}
+						<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{rolloutError}</div>
+					{/if}
+
+					<div class="flex flex-wrap items-center gap-2 mb-4">
+						<select
+							class="border border-gray-300 rounded px-2 py-1 text-sm max-w-full"
+							bind:value={selectedOmsVersion}
+							disabled={rolloutBusy || omsRows.length === 0}
+						>
+							<option value="">Select an OMS version…</option>
+							{#each omsRows as row}
+								<option value={row.omsVersion}>
+									{row.omsVersion} (apps {row.appsVersion}, processing {row.processingVersion}, fulfillment {row.fulfillmentVersion}){row.future ? ', future' : ''}
+								</option>
+							{/each}
+						</select>
+						<button
+							class="px-4 py-2 bg-primary-600 text-white rounded disabled:opacity-50"
+							disabled={rolloutBusy || !selectedOmsVersion}
+							on:click={handleStartRollout}
+						>
+							{rolloutBusy ? 'Starting…' : 'Start rollout'}
+						</button>
+					</div>
+
+					{#if rolloutState}
+						<div class="text-sm text-gray-700 mb-2">
+							Rollout <span class="font-mono">{rolloutState.rolloutId}</span> to
+							<span class="font-medium">{rolloutState.omsVersion}</span>: {rolloutState.overallStatus}
+						</div>
+						{#if rolloutState.errorMessage}
+							<div class="mb-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-800">
+								{rolloutState.errorMessage}
+							</div>
+						{/if}
+						<div class="space-y-2">
+							{#each rolloutState.steps as step}
+								<div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2">
+									<div class="text-sm">
+										<span class="font-medium capitalize">{step.boundedContext}</span>
+										<span class="text-gray-500">→ {step.targetVersion}</span>
+										<span class="ml-2 text-xs uppercase text-gray-500">{step.status}</span>
+										{#if step.errorMessage}
+											<div class="text-xs text-red-700">{step.errorMessage}</div>
+										{/if}
+									</div>
+									<a
+										href={temporalWorkerDeploymentUrl(step.boundedContext, step.boundedContext)}
+										target="_blank"
+										class="text-primary-600 hover:text-primary-700 text-xs"
+									>
+										View in Temporal UI →
+									</a>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</section>
+
+				<section class="p-6 border border-gray-200 rounded-lg">
+					<h3 class="text-xl font-semibold text-gray-900 mb-4">Advanced: promote a single bounded context</h3>
+					<p class="text-sm text-gray-500 mb-6">
+						Use this to demonstrate an unsafe pairing on purpose, or to recover manually if an OMS
+						version rollout fails partway. The Temporal UI link on each row shows the authoritative
+						current build id. This page shows only the result of the last promotion started here.
+					</p>
+
+					<div class="space-y-6">
+						{#each BOUNDED_CONTEXTS as context}
+							{@const row = rows[context]}
+							<div class="border-t border-gray-100 pt-4 first:border-t-0 first:pt-0">
+								<div class="flex items-center justify-between mb-2">
+									<h4 class="font-medium text-gray-900 capitalize">{context}</h4>
+									<a
+										href={temporalWorkerDeploymentUrl(context, context)}
+										target="_blank"
+										class="text-primary-600 hover:text-primary-700 text-sm"
+									>
+										View in Temporal UI →
+									</a>
+								</div>
+
+								<div class="flex items-center gap-2 mb-2">
+									<input
+										class="border border-gray-300 rounded px-2 py-1 text-sm w-32"
+										placeholder="e.g. v3"
+										bind:value={row.version}
+										disabled={row.busy}
+									/>
+									<button
+										class="px-3 py-1 bg-primary-600 text-white rounded text-sm disabled:opacity-50"
+										disabled={row.busy}
+										on:click={() => promote(context)}
+									>
+										{row.busy ? 'Promoting…' : 'Promote'}
+									</button>
+								</div>
+
+								{#if row.error}
+									<p class="text-sm text-red-700 mb-2">{row.error}</p>
+								{/if}
+
+								{#if row.lastResult}
+									<div class="text-xs text-gray-600 bg-gray-50 rounded p-2">
+										<div>Workflow class: <span class="font-mono">{row.lastResult.workflowClass}</span></div>
+										<div>Current version set: {row.lastResult.currentVersionSet ? 'yes' : 'no'}</div>
+										{#if row.lastPromotedAt}
+											<div>At: {new Date(row.lastPromotedAt).toLocaleTimeString()}</div>
+										{/if}
+										{#if row.lastResult.describeOutput}
+											<details class="mt-1">
+												<summary class="cursor-pointer">describe output</summary>
+												<pre class="whitespace-pre-wrap break-all">{row.lastResult.describeOutput}</pre>
+											</details>
+										{/if}
+									</div>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				</section>
+			</fieldset>
 		</div>
-	{/if}
 
-	<fieldset disabled={promotionDisabled} class={promotionDisabled ? 'opacity-50' : ''}>
-		<section class="mb-10 p-6 border border-gray-200 rounded-lg">
-			<h3 class="text-xl font-semibold text-gray-900 mb-4">OMS Version</h3>
-			<p class="text-sm text-gray-500 mb-6">
-				Pick a target OMS version and promote apps, processing, and fulfillment together, in the
-				order that avoids an unsafe intermediate combination. Steps whose target is "embedded" are
-				skipped, not attempted.
-			</p>
-
-			{#if rolloutError}
-				<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{rolloutError}</div>
+		<section class="lg:sticky lg:top-6">
+			{#if loadError}
+				<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{loadError}</div>
 			{/if}
 
-			<div class="flex flex-wrap items-center gap-2 mb-4">
-				<select
-					class="border border-gray-300 rounded px-2 py-1 text-sm max-w-full"
-					bind:value={selectedOmsVersion}
-					disabled={rolloutBusy || omsRows.length === 0}
-				>
-					<option value="">Select an OMS version…</option>
-					{#each omsRows as row}
-						<option value={row.omsVersion}>
-							{row.omsVersion} (apps {row.appsVersion}, processing {row.processingVersion}, fulfillment {row.fulfillmentVersion}){row.future ? ', future' : ''}
-						</option>
-					{/each}
-				</select>
-				<button
-					class="px-4 py-2 bg-primary-600 text-white rounded disabled:opacity-50"
-					disabled={rolloutBusy || !selectedOmsVersion}
-					on:click={handleStartRollout}
-				>
-					{rolloutBusy ? 'Starting…' : 'Start rollout'}
-				</button>
-			</div>
+			<LoadShapePanel
+				state={loadState}
+				{ratePerMinute}
+				busy={loadBusy}
+				onStart={handleStartLoad}
+				onStop={handleStopLoad}
+			/>
 
-			{#if rolloutState}
-				<div class="text-sm text-gray-700 mb-2">
-					Rollout <span class="font-mono">{rolloutState.rolloutId}</span> to
-					<span class="font-medium">{rolloutState.omsVersion}</span>: {rolloutState.overallStatus}
-				</div>
-				{#if rolloutState.errorMessage}
-					<div class="mb-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-800">
-						{rolloutState.errorMessage}
-					</div>
-				{/if}
-				<div class="space-y-2">
-					{#each rolloutState.steps as step}
-						<div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2">
-							<div class="text-sm">
-								<span class="font-medium capitalize">{step.boundedContext}</span>
-								<span class="text-gray-500">→ {step.targetVersion}</span>
-								<span class="ml-2 text-xs uppercase text-gray-500">{step.status}</span>
-								{#if step.errorMessage}
-									<div class="text-xs text-red-700">{step.errorMessage}</div>
-								{/if}
-							</div>
-							<a
-								href={temporalWorkerDeploymentUrl(step.boundedContext, step.boundedContext)}
-								target="_blank"
-								class="text-primary-600 hover:text-primary-700 text-xs"
-							>
-								View in Temporal UI →
-							</a>
-						</div>
-					{/each}
+			{#if $loadGenSession}
+				<div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-500">
+					<span>Elapsed: {elapsedSeconds}s · Enablement <span class="font-mono">{$loadGenSession.enablementId}</span></span>
+					<a href={loadTemporalUrl} target="_blank" class="text-primary-600 hover:text-primary-700">
+						View in Temporal UI →
+					</a>
 				</div>
 			{/if}
 		</section>
-
-		<section class="p-6 border border-gray-200 rounded-lg">
-			<h3 class="text-xl font-semibold text-gray-900 mb-4">Advanced: promote a single bounded context</h3>
-			<p class="text-sm text-gray-500 mb-6">
-				Use this to demonstrate an unsafe pairing on purpose, or to recover manually if an OMS
-				version rollout fails partway. The Temporal UI link on each row shows the authoritative
-				current build id. This page shows only the result of the last promotion started here.
-			</p>
-
-			<div class="space-y-6">
-				{#each BOUNDED_CONTEXTS as context}
-					{@const row = rows[context]}
-					<div class="border-t border-gray-100 pt-4 first:border-t-0 first:pt-0">
-						<div class="flex items-center justify-between mb-2">
-							<h4 class="font-medium text-gray-900 capitalize">{context}</h4>
-							<a
-								href={temporalWorkerDeploymentUrl(context, context)}
-								target="_blank"
-								class="text-primary-600 hover:text-primary-700 text-sm"
-							>
-								View in Temporal UI →
-							</a>
-						</div>
-
-						<div class="flex items-center gap-2 mb-2">
-							<input
-								class="border border-gray-300 rounded px-2 py-1 text-sm w-32"
-								placeholder="e.g. v3"
-								bind:value={row.version}
-								disabled={row.busy}
-							/>
-							<button
-								class="px-3 py-1 bg-primary-600 text-white rounded text-sm disabled:opacity-50"
-								disabled={row.busy}
-								on:click={() => promote(context)}
-							>
-								{row.busy ? 'Promoting…' : 'Promote'}
-							</button>
-						</div>
-
-						{#if row.error}
-							<p class="text-sm text-red-700 mb-2">{row.error}</p>
-						{/if}
-
-						{#if row.lastResult}
-							<div class="text-xs text-gray-600 bg-gray-50 rounded p-2">
-								<div>Workflow class: <span class="font-mono">{row.lastResult.workflowClass}</span></div>
-								<div>Current version set: {row.lastResult.currentVersionSet ? 'yes' : 'no'}</div>
-								{#if row.lastPromotedAt}
-									<div>At: {new Date(row.lastPromotedAt).toLocaleTimeString()}</div>
-								{/if}
-								{#if row.lastResult.describeOutput}
-									<details class="mt-1">
-										<summary class="cursor-pointer">describe output</summary>
-										<pre class="whitespace-pre-wrap break-all">{row.lastResult.describeOutput}</pre>
-									</details>
-								{/if}
-							</div>
-						{/if}
-					</div>
-				{/each}
-			</div>
-		</section>
-	</fieldset>
+	</div>
 </div>
