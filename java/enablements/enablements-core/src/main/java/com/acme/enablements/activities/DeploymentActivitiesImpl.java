@@ -7,6 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.protobuf.TextFormat;
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.kubernetes.client.openapi.ApiClient;
 import io.kubernetes.client.openapi.ApiException;
@@ -20,6 +21,8 @@ import io.kubernetes.client.util.Yaml;
 import io.temporal.api.workflowservice.v1.DescribeWorkerDeploymentRequest;
 import io.temporal.api.workflowservice.v1.DescribeWorkerDeploymentResponse;
 import io.temporal.api.workflowservice.v1.SetWorkerDeploymentCurrentVersionRequest;
+import io.temporal.api.workflowservice.v1.SetWorkerDeploymentManagerRequest;
+import io.temporal.api.workflowservice.v1.SetWorkerDeploymentRampingVersionRequest;
 import io.temporal.client.WorkflowClient;
 import io.temporal.serviceclient.WorkflowServiceStubs;
 import org.slf4j.Logger;
@@ -50,6 +53,12 @@ import java.util.Optional;
  * live on the {@code processing} task queue at once. Promoting back to {@code v2}+
  * restores the CRD's replica count and removes the stale plain Deployment.
  * <p>
+ * Routing for the CRD's Worker Deployment follows the Temporal Worker Controller's
+ * ownership protocol. Promoting processing to {@code v1} sets the deployment's
+ * {@code ManagerIdentity} to {@link #MANAGER_IDENTITY} and routes its task queues to
+ * unversioned workers; the controller then backs off. Promoting to {@code v2}+ clears
+ * {@code ManagerIdentity} first, so the controller reclaims it and rolls out the new version.
+ * <p>
  * Talks to Kubernetes via {@code io.kubernetes:client-java} and to Temporal via the SDK's
  * native {@code setWorkerDeploymentCurrentVersion}/{@code describeWorkerDeployment} gRPC
  * calls, not the {@code kubectl}/{@code temporal} CLI binaries (hosting.md "Deploy and
@@ -66,6 +75,8 @@ public class DeploymentActivitiesImpl implements DeploymentActivities {
     private static final String WORKER_DEPLOYMENT_VERSION = "v1alpha1";
     private static final String WORKER_DEPLOYMENT_PLURAL = "workerdeployments";
     private static final String BUILD_ID_ENV_VAR = "TEMPORAL_WORKER_BUILD_ID";
+    /** Identity this activity uses for Worker Deployment routing and manager changes. */
+    static final String MANAGER_IDENTITY = "oms-enablements/deployment-activities";
     // Every version's code ships in one image (spec.md's package-per-version convention);
     // the workflow-class env var (below), not the image tag, is what selects which
     // OrderImpl class actually runs. Kept as its own env var rather than derived from
@@ -112,10 +123,10 @@ public class DeploymentActivitiesImpl implements DeploymentActivities {
     private String crdManifestTemplatePath;
 
     @Value("${enablements.deployment.set-current-version-timeout-seconds:60}")
-    private int setCurrentVersionTimeoutSeconds;
+    private int setCurrentVersionTimeoutSeconds = 60;
 
     @Value("${enablements.deployment.retry-interval-seconds:2}")
-    private int retryIntervalSeconds;
+    private int retryIntervalSeconds = 2;
 
     @Value("${enablements.deployment.crd-rollout-timeout-seconds:180}")
     private int crdRolloutTimeoutSeconds;
@@ -149,20 +160,22 @@ public class DeploymentActivitiesImpl implements DeploymentActivities {
                 // not "v1") and runs its own Progressive rollout (ramp/pause steps already in
                 // the CRD). Calling setWorkerDeploymentCurrentVersion directly here would target
                 // a build-id string that was never actually registered and can never confirm.
-                // Patch the pod template (restoring its replica count, in case a prior v1
-                // promotion scaled it to zero), then wait for the controller's own rollout.
+                // Hand routing back to the controller (a prior v1 promotion took it), patch the
+                // pod template (restoring its replica count, in case a prior v1 promotion
+                // scaled it to zero), then wait for the controller's own rollout.
+                releaseManagerIdentity(crdServerDeploymentName(context, cmd.getDeploymentName()),
+                        context.temporalNamespace());
                 patchWorkerDeploymentCrd(cmd, context, workflowClass, replicas);
                 currentVersionSet = waitForWorkerDeploymentCrdRollout(cmd.getDeploymentName(), context.k8sNamespace());
             } else {
                 applyVersionedDeployment(cmd, context, workflowClass, replicas);
                 if (isUnversionedTarget(cmd.getBuildId())) {
-                    // The unversioned Spring profile has no deployment-properties block at
-                    // all, so this pod never registers a Worker Deployment build-id with
-                    // Temporal in the first place - there is no "current version" to set,
-                    // and calling setCurrentVersion would just time out forever asking
-                    // Temporal to make current a build-id that can never be registered.
-                    // The pod coming up as a classic, unversioned poller is success.
-                    currentVersionSet = true;
+                    // The unversioned Spring profile registers no build-id, so there is no
+                    // version to make current. processing's CRD may have registered one;
+                    // route its task queues back to unversioned workers so this pod gets tasks.
+                    currentVersionSet = !context.supportsWorkerDeploymentCrd()
+                            || routeToUnversioned(crdServerDeploymentName(context, cmd.getDeploymentName()),
+                                    context.temporalNamespace());
                 } else {
                     currentVersionSet = setCurrentVersion(cmd.getDeploymentName(), cmd.getBuildId(), context.temporalNamespace());
                 }
@@ -420,6 +433,96 @@ public class DeploymentActivitiesImpl implements DeploymentActivities {
         return false;
     }
 
+    /**
+     * Name the Temporal Worker Controller gives the server-side Worker Deployment for a CRD:
+     * {@code <k8s namespace>/<CRD name>}.
+     */
+    static String crdServerDeploymentName(String k8sNamespace, String deploymentName) {
+        return k8sNamespace + "/" + deploymentName + "-workers";
+    }
+
+    private static String crdServerDeploymentName(BoundedContextConfig context, String deploymentName) {
+        return crdServerDeploymentName(context.k8sNamespace(), deploymentName);
+    }
+
+    /**
+     * Route a Worker Deployment's task queues to unversioned workers: take
+     * {@code ManagerIdentity}, unset any ramping version, and set the current version to
+     * unversioned. Returns true when routing is unversioned. A deployment that does not
+     * exist on the server already routes to unversioned workers.
+     */
+    boolean routeToUnversioned(String deploymentName, String namespace) throws InterruptedException {
+        Optional<DescribeWorkerDeploymentResponse> described = describeIfExists(namespace, deploymentName);
+        if (described.isEmpty()) {
+            return true;
+        }
+        var info = described.get().getWorkerDeploymentInfo();
+        var routing = info.getRoutingConfig();
+        boolean hasCurrent = !routing.getCurrentDeploymentVersion().getBuildId().isEmpty();
+        boolean hasRamping = routing.hasRampingDeploymentVersion()
+                && !routing.getRampingDeploymentVersion().getBuildId().isEmpty();
+        if (!hasCurrent && !hasRamping) {
+            return true;
+        }
+
+        if (!MANAGER_IDENTITY.equals(info.getManagerIdentity())) {
+            logger.info("Taking ManagerIdentity of {} from '{}'", deploymentName, info.getManagerIdentity());
+            workflowServiceStubs.blockingStub().setWorkerDeploymentManager(
+                    SetWorkerDeploymentManagerRequest.newBuilder()
+                            .setNamespace(namespace)
+                            .setDeploymentName(deploymentName)
+                            .setSelf(true)
+                            .setIdentity(MANAGER_IDENTITY)
+                            .build());
+        }
+        if (hasRamping) {
+            workflowServiceStubs.blockingStub().setWorkerDeploymentRampingVersion(
+                    SetWorkerDeploymentRampingVersionRequest.newBuilder()
+                            .setNamespace(namespace)
+                            .setDeploymentName(deploymentName)
+                            .setBuildId("")
+                            .setPercentage(0)
+                            .setIdentity(MANAGER_IDENTITY)
+                            .build());
+        }
+        return !hasCurrent || setCurrentVersion(deploymentName, "", namespace);
+    }
+
+    /**
+     * Clear {@code ManagerIdentity} when this activity holds it, so the Temporal Worker
+     * Controller reclaims the deployment on its next reconcile. Leaves any other manager alone.
+     */
+    void releaseManagerIdentity(String deploymentName, String namespace) {
+        describeIfExists(namespace, deploymentName)
+                .filter(r -> MANAGER_IDENTITY.equals(r.getWorkerDeploymentInfo().getManagerIdentity()))
+                .ifPresent(r -> {
+                    logger.info("Releasing ManagerIdentity of {} to the Temporal Worker Controller", deploymentName);
+                    workflowServiceStubs.blockingStub().setWorkerDeploymentManager(
+                            SetWorkerDeploymentManagerRequest.newBuilder()
+                                    .setNamespace(namespace)
+                                    .setDeploymentName(deploymentName)
+                                    .setManagerIdentity("")
+                                    .setIdentity(MANAGER_IDENTITY)
+                                    .build());
+                });
+    }
+
+    /** Describe a Worker Deployment; empty when it does not exist, other failures propagate. */
+    private Optional<DescribeWorkerDeploymentResponse> describeIfExists(String namespace, String deploymentName) {
+        try {
+            return Optional.of(workflowServiceStubs.blockingStub().describeWorkerDeployment(
+                    DescribeWorkerDeploymentRequest.newBuilder()
+                            .setNamespace(namespace)
+                            .setDeploymentName(deploymentName)
+                            .build()));
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                return Optional.empty();
+            }
+            throw e;
+        }
+    }
+
     private static String crdVersionBuildId(JsonObject status, String versionField) {
         if (status == null || !status.has(versionField) || status.get(versionField).isJsonNull()) {
             return null;
@@ -475,6 +578,7 @@ public class DeploymentActivitiesImpl implements DeploymentActivities {
                 .setNamespace(namespace)
                 .setDeploymentName(deploymentName)
                 .setBuildId(buildId)
+                .setIdentity(MANAGER_IDENTITY)
                 .build();
         long deadline = System.currentTimeMillis() + setCurrentVersionTimeoutSeconds * 1000L;
         while (System.currentTimeMillis() < deadline) {

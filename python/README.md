@@ -27,7 +27,7 @@ uv add --dev mypy-protobuf
 From the **repository root**:
 
 ```bash
-buf generate
+./scripts/generate.sh
 ```
 
 Generated files are written to:

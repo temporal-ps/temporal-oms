@@ -446,8 +446,9 @@ Use [GETTING_STARTED.md](GETTING_STARTED.md) for the local process path. The sho
 ```
 
 **Notes:**
-- `local-up.sh` starts all local APIs and workers and the web UI. It starts a Temporal dev server
-  when none is reachable at `127.0.0.1:7233`.
+- `local-up.sh` builds the Java services from source, then starts all local APIs and workers and
+  the web UI. `--no-build` runs the existing jars. It starts a Temporal dev server when none is
+  reachable at `127.0.0.1:7233`.
 - Logs are written under `.workshop/logs`.
 - `local-down.sh` stops the OMS services, the web UI, and the dev server if `local-up.sh` started it.
 

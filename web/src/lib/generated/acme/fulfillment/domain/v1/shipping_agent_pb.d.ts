@@ -246,6 +246,15 @@ export declare type ShippingAgentExecutionOptions = Message<"acme.fulfillment.do
    * @generated from field: optional int32 max_updates_per_run = 2;
    */
   maxUpdatesPerRun?: number;
+
+  /**
+   * Total time one call_llm activity may spend across all retry attempts
+   * (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+   * schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+   *
+   * @generated from field: optional int64 llm_call_budget_secs = 3;
+   */
+  llmCallBudgetSecs?: bigint;
 };
 
 /**

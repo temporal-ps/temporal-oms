@@ -93,6 +93,10 @@ class ShippingAgentExecutionOptions(BaseModel):
 # Updates one run accepts before it continues as new. Default 250, well
 # below the server's limit of 2000 Updates per workflow execution.
     max_updates_per_run: typing.Optional[int] = Field(default=0)
+# Total time one call_llm activity may spend across all retry attempts
+# (its schedule-to-close timeout). Default 90, below the 120-second Nexus
+# schedule-to-close timeout that fulfillment.Order sets on recommendShippingOption.
+    llm_call_budget_secs: typing.Optional[int] = Field(default=0)
 
 class StartShippingAgentRequest(BaseModel):
     """

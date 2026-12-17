@@ -83,15 +83,20 @@ elif [ -n "$crd_replicas" ] && [ "$crd_replicas" -gt 0 ]; then
   crd_is_active=true
 fi
 
+# The CRD manifest declares replicas: 0, so the controller starts no pod and registers
+# no Worker Deployment version until something scales it up. Only versioned mode does.
 if [ -z "$crd_replicas" ]; then
-  echo "  provisioning processing-workers WorkerDeployment CRD"
+  echo "  provisioning processing-workers WorkerDeployment CRD (replicas=0)"
   kubectl apply -k "k8s/processing-versioned/overlays/${OVERLAY}" >/dev/null
-  if [ "$crd_is_active" != true ]; then
-    kubectl patch workerdeployment processing-workers -n temporal-oms-processing \
-      --type=merge -p '{"spec":{"replicas":0}}' >/dev/null 2>&1 || true
-  fi
+  crd_replicas=0
 else
   echo "  processing-workers WorkerDeployment CRD already exists (replicas=${crd_replicas}); leaving its spec as-is"
+fi
+
+if [ "$PROCESSING_WORKER_MODE" = "versioned" ] && [ "$crd_replicas" -eq 0 ]; then
+  echo "  scaling processing-workers WorkerDeployment CRD to 1 replica"
+  kubectl patch workerdeployment processing-workers -n temporal-oms-processing \
+    --type=merge -p '{"spec":{"replicas":1}}' >/dev/null
 fi
 
 if [ "$crd_is_active" = true ]; then

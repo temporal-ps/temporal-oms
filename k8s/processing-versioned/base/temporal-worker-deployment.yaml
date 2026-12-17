@@ -4,7 +4,10 @@ metadata:
   name: processing-workers
   namespace: temporal-oms-processing
 spec:
-  replicas: 1
+  # Starts at zero so no version registers with Temporal until a deploy script or a
+  # promotion scales it up. A registered current version owns the processing task
+  # queues, and unversioned pollers then receive no tasks.
+  replicas: 0
   workerOptions:
     connectionRef:
       name: temporal-connection

@@ -152,63 +152,65 @@ public final class ShippingAgentProto extends com.google.protobuf.GeneratedFile 
       "ain.fulfillment.v1.ShippingAgentExecutio" +
       "nOptionsH\000R\020executionOptions\210\001\001\022\037\n\013custo" +
       "mer_id\030\002 \001(\tR\ncustomerIdB\024\n\022_execution_o" +
-      "ptions\"\251\001\n\035ShippingAgentExecutionOptions" +
+      "ptions\"\370\001\n\035ShippingAgentExecutionOptions" +
       "\022)\n\016cache_ttl_secs\030\001 \001(\003H\000R\014cacheTtlSecs" +
       "\210\001\001\0222\n\023max_updates_per_run\030\002 \001(\005H\001R\020maxU" +
-      "pdatesPerRun\210\001\001B\021\n\017_cache_ttl_secsB\026\n\024_m" +
-      "ax_updates_per_run\"\253\002\n\036RecommendShipping" +
-      "OptionRequest\022\031\n\010order_id\030\001 \001(\tR\007orderId" +
-      "\022\037\n\013customer_id\030\002 \001(\tR\ncustomerId\0226\n\nto_" +
-      "address\030\003 \001(\0132\027.acme.common.v1.AddressR\t" +
-      "toAddress\022N\n\005items\030\004 \003(\01328.acme.fulfillm" +
-      "ent.domain.fulfillment.v1.ShippingLineIt" +
-      "emR\005items\022E\n\021selected_shipment\030\005 \001(\0132\030.a" +
-      "cme.common.v1.ShipmentR\020selectedShipment" +
-      "\"\370\001\n\037RecommendShippingOptionResponse\022f\n\016" +
+      "pdatesPerRun\210\001\001\0224\n\024llm_call_budget_secs\030" +
+      "\003 \001(\003H\002R\021llmCallBudgetSecs\210\001\001B\021\n\017_cache_" +
+      "ttl_secsB\026\n\024_max_updates_per_runB\027\n\025_llm" +
+      "_call_budget_secs\"\253\002\n\036RecommendShippingO" +
+      "ptionRequest\022\031\n\010order_id\030\001 \001(\tR\007orderId\022" +
+      "\037\n\013customer_id\030\002 \001(\tR\ncustomerId\0226\n\nto_a" +
+      "ddress\030\003 \001(\0132\027.acme.common.v1.AddressR\tt" +
+      "oAddress\022N\n\005items\030\004 \003(\01328.acme.fulfillme" +
+      "nt.domain.fulfillment.v1.ShippingLineIte" +
+      "mR\005items\022E\n\021selected_shipment\030\005 \001(\0132\030.ac" +
+      "me.common.v1.ShipmentR\020selectedShipment\"" +
+      "\370\001\n\037RecommendShippingOptionResponse\022f\n\016r" +
+      "ecommendation\030\001 \001(\0132>.acme.fulfillment.d" +
+      "omain.fulfillment.v1.ShippingRecommendat" +
+      "ionR\016recommendation\022P\n\007options\030\002 \003(\01326.a" +
+      "cme.fulfillment.domain.fulfillment.v1.Sh" +
+      "ippingOptionR\007options\022\033\n\tcache_hit\030\003 \001(\010" +
+      "R\010cacheHit\"\212\002\n\025ShippingOptionsResult\022f\n\016" +
       "recommendation\030\001 \001(\0132>.acme.fulfillment." +
       "domain.fulfillment.v1.ShippingRecommenda" +
       "tionR\016recommendation\022P\n\007options\030\002 \003(\01326." +
       "acme.fulfillment.domain.fulfillment.v1.S" +
-      "hippingOptionR\007options\022\033\n\tcache_hit\030\003 \001(" +
-      "\010R\010cacheHit\"\212\002\n\025ShippingOptionsResult\022f\n" +
-      "\016recommendation\030\001 \001(\0132>.acme.fulfillment" +
-      ".domain.fulfillment.v1.ShippingRecommend" +
-      "ationR\016recommendation\022P\n\007options\030\002 \003(\01326" +
-      ".acme.fulfillment.domain.fulfillment.v1." +
-      "ShippingOptionR\007options\0227\n\tcached_at\030\003 \001" +
-      "(\0132\032.google.protobuf.TimestampR\010cachedAt" +
-      "\"\366\001\n\024ShippingOptionsCache\022c\n\007results\030\001 \003" +
-      "(\0132I.acme.fulfillment.domain.fulfillment" +
-      ".v1.ShippingOptionsCache.ResultsEntryR\007r" +
-      "esults\032y\n\014ResultsEntry\022\020\n\003key\030\001 \001(\tR\003key" +
-      "\022S\n\005value\030\002 \001(\0132=.acme.fulfillment.domai" +
-      "n.fulfillment.v1.ShippingOptionsResultR\005" +
-      "value:\0028\001\"\200\002\n\027GetShippingRatesRequest\022(\n" +
-      "\020from_easypost_id\030\001 \001(\tR\016fromEasypostId\022" +
-      "$\n\016to_easypost_id\030\002 \001(\tR\014toEasypostId\022N\n" +
-      "\005items\030\003 \003(\01328.acme.fulfillment.domain.f" +
-      "ulfillment.v1.ShippingLineItemR\005items\022E\n" +
-      "\021selected_shipment\030\004 \001(\0132\030.acme.common.v" +
-      "1.ShipmentR\020selectedShipment\"\215\001\n\030GetShip" +
-      "pingRatesResponse\022\037\n\013shipment_id\030\001 \001(\tR\n" +
-      "shipmentId\022P\n\007options\030\002 \003(\01326.acme.fulfi" +
-      "llment.domain.fulfillment.v1.ShippingOpt" +
-      "ionR\007options\"|\n\030BuildSystemPromptRequest" +
-      "\022`\n\007request\030\001 \001(\0132F.acme.fulfillment.dom" +
-      "ain.fulfillment.v1.RecommendShippingOpti" +
-      "onRequestR\007request\"@\n\031BuildSystemPromptR" +
-      "esponse\022#\n\rsystem_prompt\030\001 \001(\tR\014systemPr" +
-      "ompt*\233\001\n\025RecommendationOutcome\022&\n\"RECOMM" +
-      "ENDATION_OUTCOME_UNSPECIFIED\020\000\022\013\n\007PROCEE" +
-      "D\020\001\022\025\n\021CHEAPER_AVAILABLE\020\002\022\024\n\020FASTER_AVA" +
-      "ILABLE\020\003\022\020\n\014MARGIN_SPIKE\020\004\022\016\n\nSLA_BREACH" +
-      "\020\005B\210\002\n5com.acme.proto.acme.fulfillment.d" +
-      "omain.fulfillment.v1B\022ShippingAgentProto" +
-      "P\001\242\002\004AFDF\252\002&Acme.Fulfillment.Domain.Fulf" +
-      "illment.V1\312\002&Acme\\Fulfillment\\Domain\\Ful" +
-      "fillment\\V1\342\0022Acme\\Fulfillment\\Domain\\Fu" +
-      "lfillment\\V1\\GPBMetadata\352\002*Acme::Fulfill" +
-      "ment::Domain::Fulfillment::V1b\006proto3"
+      "hippingOptionR\007options\0227\n\tcached_at\030\003 \001(" +
+      "\0132\032.google.protobuf.TimestampR\010cachedAt\"" +
+      "\366\001\n\024ShippingOptionsCache\022c\n\007results\030\001 \003(" +
+      "\0132I.acme.fulfillment.domain.fulfillment." +
+      "v1.ShippingOptionsCache.ResultsEntryR\007re" +
+      "sults\032y\n\014ResultsEntry\022\020\n\003key\030\001 \001(\tR\003key\022" +
+      "S\n\005value\030\002 \001(\0132=.acme.fulfillment.domain" +
+      ".fulfillment.v1.ShippingOptionsResultR\005v" +
+      "alue:\0028\001\"\200\002\n\027GetShippingRatesRequest\022(\n\020" +
+      "from_easypost_id\030\001 \001(\tR\016fromEasypostId\022$" +
+      "\n\016to_easypost_id\030\002 \001(\tR\014toEasypostId\022N\n\005" +
+      "items\030\003 \003(\01328.acme.fulfillment.domain.fu" +
+      "lfillment.v1.ShippingLineItemR\005items\022E\n\021" +
+      "selected_shipment\030\004 \001(\0132\030.acme.common.v1" +
+      ".ShipmentR\020selectedShipment\"\215\001\n\030GetShipp" +
+      "ingRatesResponse\022\037\n\013shipment_id\030\001 \001(\tR\ns" +
+      "hipmentId\022P\n\007options\030\002 \003(\01326.acme.fulfil" +
+      "lment.domain.fulfillment.v1.ShippingOpti" +
+      "onR\007options\"|\n\030BuildSystemPromptRequest\022" +
+      "`\n\007request\030\001 \001(\0132F.acme.fulfillment.doma" +
+      "in.fulfillment.v1.RecommendShippingOptio" +
+      "nRequestR\007request\"@\n\031BuildSystemPromptRe" +
+      "sponse\022#\n\rsystem_prompt\030\001 \001(\tR\014systemPro" +
+      "mpt*\233\001\n\025RecommendationOutcome\022&\n\"RECOMME" +
+      "NDATION_OUTCOME_UNSPECIFIED\020\000\022\013\n\007PROCEED" +
+      "\020\001\022\025\n\021CHEAPER_AVAILABLE\020\002\022\024\n\020FASTER_AVAI" +
+      "LABLE\020\003\022\020\n\014MARGIN_SPIKE\020\004\022\016\n\nSLA_BREACH\020" +
+      "\005B\210\002\n5com.acme.proto.acme.fulfillment.do" +
+      "main.fulfillment.v1B\022ShippingAgentProtoP" +
+      "\001\242\002\004AFDF\252\002&Acme.Fulfillment.Domain.Fulfi" +
+      "llment.V1\312\002&Acme\\Fulfillment\\Domain\\Fulf" +
+      "illment\\V1\342\0022Acme\\Fulfillment\\Domain\\Ful" +
+      "fillment\\V1\\GPBMetadata\352\002*Acme::Fulfillm" +
+      "ent::Domain::Fulfillment::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -252,7 +254,7 @@ public final class ShippingAgentProto extends com.google.protobuf.GeneratedFile 
     internal_static_acme_fulfillment_domain_fulfillment_v1_ShippingAgentExecutionOptions_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_acme_fulfillment_domain_fulfillment_v1_ShippingAgentExecutionOptions_descriptor,
-        new java.lang.String[] { "CacheTtlSecs", "MaxUpdatesPerRun", });
+        new java.lang.String[] { "CacheTtlSecs", "MaxUpdatesPerRun", "LlmCallBudgetSecs", });
     internal_static_acme_fulfillment_domain_fulfillment_v1_RecommendShippingOptionRequest_descriptor =
       getDescriptor().getMessageType(6);
     internal_static_acme_fulfillment_domain_fulfillment_v1_RecommendShippingOptionRequest_fieldAccessorTable = new
